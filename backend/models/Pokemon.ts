@@ -12,7 +12,7 @@ interface IPokemon extends Model{
     mov4:string;
 }
 
-const Equipo=sequelize.define<IPokemon>(
+const Pokemon=sequelize.define<IPokemon>(
     "Pokemon",
     {
         pokemonid:{
@@ -43,4 +43,4 @@ const Equipo=sequelize.define<IPokemon>(
     },
 );
 
-export default {Equipo}
+export default {Pokemon}

@@ -25,7 +25,6 @@ const User=sequelize.define<IUser>(
         },
         email: {
             type: DataTypes.STRING,
-            allowNull: false,
         },
         contrasenia: {
             type: DataTypes.STRING,
