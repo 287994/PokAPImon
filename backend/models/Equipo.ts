@@ -21,7 +21,7 @@ const Equipo=sequelize.define<IEquipo>(
             allowNull: false,
             references: {
                 model: 'Users',
-                key: 'id',
+                key: 'idUser',
             }
         },
     },

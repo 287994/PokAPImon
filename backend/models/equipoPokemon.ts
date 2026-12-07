@@ -14,18 +14,17 @@ const equipoPokemon=sequelize.define<IEquipoPokemon>(
     {
         idEquipo:{
             type: DataTypes.INTEGER,
-            autoIncrement: true,
             references: {
-                model: 'Equipo',
-                key: 'id',
+                model: 'Equipos',
+                key: 'idEquipo',
             }
         },
         pokemonid:{
             type: DataTypes.INTEGER,
             allowNull: false,
             references: {
-                model: 'Users',
-                key: 'id',
+                model: 'Pokemons',
+                key: 'pokemonid',
             }
         },
         slot:{

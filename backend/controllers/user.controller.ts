@@ -49,6 +49,7 @@ export class UserController{
             return res.status(201).json({message:"usuario creado correctamente"})
 
         } catch (error) {
+               console.error(error); 
             return res.status(500).json({message:"internal server error"});
         }
     }

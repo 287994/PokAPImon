@@ -1,6 +1,6 @@
-import { StrictMode } from 'react'
-import { createRoot } from 'react-dom/client'
-import Batalla from './pages/Batalla'
+// import { StrictMode } from 'react'
+// import { createRoot } from 'react-dom/client'
+// import Batalla from './pages/Batalla'
 
 import React, { useState } from 'react';
 import ReactDOM from 'react-dom/client';
@@ -38,13 +38,13 @@ const App: React.FC = () => {
   );
 };
 
-createRoot(document.getElementById('app')!).render(
-  <StrictMode>
-    <Batalla />
-  </StrictMode>,
-)
+// createRoot(document.getElementById('app')!).render(
+//   <StrictMode>
+//     <Batalla />
+//   </StrictMode>,
+// );
 
-ReactDOM.createRoot(document.getElementById('root')!).render(
+ReactDOM.createRoot(document.getElementById('app')!).render(
   <React.StrictMode>
     <App />
   </React.StrictMode>
