@@ -6,7 +6,9 @@ const sequelize=sequelizeConnection.getSequelize();
 interface IUser extends Model {
     idUser:number,
     name:string
+    contrasenia:string;
     email:string,
+    puntaje:number
 }
 
 const User=sequelize.define<IUser>(
@@ -23,7 +25,15 @@ const User=sequelize.define<IUser>(
         },
         email: {
             type: DataTypes.STRING,
+        },
+        contrasenia: {
+            type: DataTypes.STRING,
             allowNull: false,
+        },
+        puntaje: {
+            type: DataTypes.INTEGER,
+            allowNull: false,
+            defaultValue: 0,
         },
     },
         {
@@ -31,4 +41,4 @@ const User=sequelize.define<IUser>(
         },
 );
 
-export default {User}
+export default User

@@ -1,6 +1,8 @@
 import React, { useState } from 'react';
 import './Login.css';
 
+const API_URL = "http://localhost:3000/usuarios";
+
 interface LoginProps {
     onAuthSuccess: (username: string) => void;
 }
@@ -16,6 +18,7 @@ export const Login: React.FC<LoginProps> = ({ onAuthSuccess }) => {
         e.preventDefault();
         setError('');
 
+
         if (!username.trim() || !password.trim()) {
             setError('ERROR: COMPLETA TODOS LOS CAMPOS');
             return;
@@ -26,7 +29,34 @@ export const Login: React.FC<LoginProps> = ({ onAuthSuccess }) => {
             return;
         }
 
-        onAuthSuccess(username);
+        try {
+            const url = isRegistering? API_URL : `${API_URL}/login`;
+            const res= await fetch(url, {
+                method:"POST",
+                headers:{"Content-Type":"application/json"},
+                body: JSON.stringify({
+                    name: username,
+                    contrasenia: password,})                
+            })
+
+            if(!res.ok){
+                setError("ERROR: algo salió mal en el proceso de sign in")
+            }
+
+            if(isRegistering){
+                setIsRegistering(false);
+                setPassword('');
+                setConfirmPassword('');
+                setError('REGISTRO EXITOSO, AHORA INICIA SESION');
+                return;
+            }
+
+            onAuthSuccess(username);
+
+        } catch {
+            setError('ERROR: problemas conectando con el servidor');
+        }
+
     };
 
     return (
@@ -46,7 +76,7 @@ export const Login: React.FC<LoginProps> = ({ onAuthSuccess }) => {
 
                     <form onSubmit={handleSubmit}>
                         <div className="form-group">
-                            <label htmlFor="username">ID ENTRENADOR</label>
+                            <label htmlFor="username">NOMBRE ENTRENADOR</label>
                             <input
                                 id="username"
                                 type="text"
