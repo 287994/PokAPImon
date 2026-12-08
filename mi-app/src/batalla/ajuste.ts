@@ -1,6 +1,6 @@
 import { useEffect, useLayoutEffect, useRef } from 'react'
 
-export const EVENTO_FUENTE = 'pokefuente'
+export const EVENTO_FUENTE = 'pokefuente' 
 
 export function ajustarTexto(el: HTMLElement | null, minimo = 0.5) {
     if (!el) return

@@ -1,38 +1,28 @@
-import type { Especie, Movimiento, Tipo } from './tipos'
+import type { Tipo } from './tipos'
 
-export const VENTANA_TIPO: Record<Tipo, number> = { Normal: 1, Planta: 3, Fuego: 2, Agua: 4, Eléctrico: 6 }
-export const TIPO_FILA: Record<Tipo, number> = { Normal: 13, Planta: 10, Fuego: 7, Agua: 18, Eléctrico: 4 }
+export const VENTANA_TIPO: Record<Tipo, number> = { Normal: 1, Planta: 3, Fuego: 2, Agua: 4, Hielo: 5, Eléctrico: 6, Lucha: 7, Veneno: 8, Tierra: 9, Volador: 10, Psíquico: 11, Bicho: 12, Roca: 13, Fantasma: 14, Dragón: 15, Siniestro: 16, Acero: 17, Hada: 18 }
+export const TIPO_FILA: Record<Tipo, number> = { Normal: 13, Planta: 10, Fuego: 7, Agua: 18, Hielo: 12, Eléctrico: 4, Lucha: 6, Veneno: 14, Tierra: 11, Volador: 8, Psíquico: 15, Bicho: 1, Roca: 16, Fantasma: 9, Dragón: 3, Siniestro: 2, Acero: 17, Hada: 5 }
 
 export const VENTAJAS: Partial<Record<Tipo, Partial<Record<Tipo, number>>>> = {
-    Planta: { Fuego: .5, Agua: 2 },
-    Fuego: { Planta: 2, Agua: .5 },
-    Agua: { Fuego: 2, Planta: .5 },
-    Eléctrico: { Agua: 2, Planta: .5 },
+    Normal:    { Roca: .5, Acero: .5, Fantasma: 0 },
+    Fuego:     { Planta: 2, Hielo: 2, Bicho: 2, Acero: 2, Fuego: .5, Agua: .5, Roca: .5, Dragón: .5 },
+    Agua:      { Fuego: 2, Tierra: 2, Roca: 2, Agua: .5, Planta: .5, Dragón: .5 },
+    Eléctrico: { Agua: 2, Volador: 2, Eléctrico: .5, Planta: .5, Dragón: .5, Tierra: 0 },
+    Planta:    { Agua: 2, Tierra: 2, Roca: 2, Fuego: .5, Planta: .5, Veneno: .5, Volador: .5, Bicho: .5, Dragón: .5, Acero: .5 },
+    Hielo:     { Planta: 2, Tierra: 2, Volador: 2, Dragón: 2, Fuego: .5, Agua: .5, Hielo: .5, Acero: .5 },
+    Lucha:     { Normal: 2, Hielo: 2, Roca: 2, Siniestro: 2, Acero: 2, Veneno: .5, Volador: .5, Psíquico: .5, Bicho: .5, Hada: .5, Fantasma: 0 },
+    Veneno:    { Planta: 2, Hada: 2, Veneno: .5, Tierra: .5, Roca: .5, Fantasma: .5, Acero: 0 },
+    Tierra:    { Fuego: 2, Eléctrico: 2, Veneno: 2, Roca: 2, Acero: 2, Planta: .5, Bicho: .5, Volador: 0 },
+    Volador:   { Planta: 2, Lucha: 2, Bicho: 2, Eléctrico: .5, Roca: .5, Acero: .5 },
+    Psíquico:  { Lucha: 2, Veneno: 2, Psíquico: .5, Acero: .5, Siniestro: 0 },
+    Bicho:     { Planta: 2, Psíquico: 2, Siniestro: 2, Fuego: .5, Lucha: .5, Veneno: .5, Volador: .5, Fantasma: .5, Acero: .5, Hada: .5 },
+    Roca:      { Fuego: 2, Hielo: 2, Volador: 2, Bicho: 2, Lucha: .5, Tierra: .5, Acero: .5 },
+    Fantasma:  { Psíquico: 2, Fantasma: 2, Siniestro: .5, Normal: 0 },
+    Dragón:    { Dragón: 2, Acero: .5, Hada: 0 },
+    Siniestro: { Psíquico: 2, Fantasma: 2, Lucha: .5, Siniestro: .5, Hada: .5 },
+    Acero:     { Hielo: 2, Roca: 2, Hada: 2, Fuego: .5, Agua: .5, Eléctrico: .5, Acero: .5 },
+    Hada:      { Lucha: 2, Dragón: 2, Siniestro: 2, Fuego: .5, Veneno: .5, Acero: .5 }
 }
 
-export const MOVS: Record<string, Movimiento> = {
-    placaje:      { n: 'Placaje',       t: 'Normal',    p: 50, c: 'a', pp: 35, fx: 'tackle' },
-    malicioso:    { n: 'Malicioso',     t: 'Normal',            c: 's', pp: 30, fx: 'leer',          st: ['d', 'defensa'] },
-    latigocepa:   { n: 'Látigo Cepa',   t: 'Planta',    p: 35, c: 'a', pp: 15, fx: 'vine-whip' },
-    constriccion: { n: 'Constricción',  t: 'Normal',    p: 15, c: 'a', pp: 20, fx: 'wrap' },
-    aranazo:      { n: 'Arañazo',       t: 'Normal',    p: 40, c: 'a', pp: 35, fx: 'scratch' },
-    gruñido:      { n: 'Gruñido',       t: 'Normal',            c: 's', pp: 40, fx: 'growl',         st: ['a', 'ataque'] },
-    ascuas:       { n: 'Ascuas',        t: 'Fuego',     p: 40, c: 'x', pp: 25, fx: 'ember' },
-    furia:        { n: 'Furia',         t: 'Normal',    p: 20, c: 'a', pp: 20, fx: 'rage' },
-    latigo:       { n: 'Látigo',        t: 'Normal',            c: 's', pp: 30, fx: 'tail-whip',     st: ['d', 'defensa'] },
-    burbuja:      { n: 'Burbuja',       t: 'Agua',      p: 40, c: 'x', pp: 30, fx: 'bubble' },
-    pistolaagua:  { n: 'Pistola Agua',  t: 'Agua',      p: 40, c: 'x', pp: 25, fx: 'water-gun' },
-    impactrueno:  { n: 'Impactrueno',   t: 'Eléctrico', p: 40, c: 'x', pp: 30, fx: 'thunder-shock' },
-    rapido:       { n: 'Ataque Rápido', t: 'Normal',    p: 40, c: 'a', pp: 30, fx: 'quick-attack', prio: 1 },
-}
-
-export const POKEDEX: Record<number, Especie> = {
-    4:   { n: 'Charmander', t: ['Fuego'],     b: [39, 52, 43, 60, 50, 65], m: ['aranazo', 'gruñido', 'ascuas', 'furia'] },
-    7:   { n: 'Squirtle',   t: ['Agua'],      b: [44, 48, 65, 50, 64, 43], m: ['placaje', 'latigo', 'burbuja', 'pistolaagua'] },
-    25:  { n: 'Pikachu',    t: ['Eléctrico'], b: [35, 55, 40, 50, 50, 90], m: ['impactrueno', 'gruñido', 'rapido', 'latigo'] },
-    495: { n: 'Snivy',      t: ['Planta'],    b: [45, 45, 55, 45, 55, 63], m: ['placaje', 'malicioso', 'latigocepa', 'constriccion'] },
-}
-
-const ESPECIE_BASE: Especie = { n: '', t: ['Normal'], b: [50, 50, 50, 50, 50, 50], m: ['placaje', 'aranazo', 'gruñido', 'latigo'] }
-
-export const especieDe = (id: number): Especie => POKEDEX[id] ?? { ...ESPECIE_BASE, n: `#${id}` }
+export { MOVS } from './movimientos'
+export { POKEDEX, especieDe } from './pokedex'

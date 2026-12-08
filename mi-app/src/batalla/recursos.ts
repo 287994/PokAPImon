@@ -15,13 +15,42 @@ import bandejaJugador from '../assets/images/ui/legacy/pb_tray_overlay_player.pn
 import bandejaRival from '../assets/images/ui/legacy/pb_tray_overlay_enemy.png'
 import bandejaBola from '../assets/images/ui/legacy/pb_tray_ball.png'
 
+import estados from '../assets/images/statuses_es-ES.png'
+
 export const IMG = {
     fondoCielo, plataformaRival, plataformaJugador,
     pokebola, pokebolaAbriendo, pokebolaAbierta, particulas, estadisticas,
-    bandejaJugador, bandejaRival, bandejaBola,
+    bandejaJugador, bandejaRival, bandejaBola, estados,
 }
 
-const archivosFuente = import.meta.glob<string>('../assets/fonts/*.{ttf,otf,woff,woff2}', { eager: true, query: '?url', import: 'default' })
+import musicaCombate from '../assets/audio/bgm/battle_trainer.mp3'
+import musicaVictoria from '../assets/audio/bgm/bw/victory_trainer.mp3'
+import sonidoCurar from '../assets/audio/bgm/bw/heal.mp3'
+import sonidoSeleccionar from '../assets/audio/ui/select.wav'
+import sonidoMenu from '../assets/audio/ui/menu_open.wav'
+import sonidoError from '../assets/audio/ui/error.wav'
+import sonidoBaja from '../assets/audio/battle_anims/decrease.m4a'
+import sonidoSube from '../assets/audio/battle_anims/increase.m4a'
+
+export const AUDIO = { musicaCombate, musicaVictoria, sonidoCurar, sonidoSeleccionar, sonidoMenu, sonidoError, sonidoBaja, sonidoSube }
+
+const audiosAnim = import.meta.glob<string>('../assets/audio/battle_anims/*.{wav,m4a,mp3}', { query: '?url', import: 'default' })
+const audiosGrito = import.meta.glob<string>('../assets/audio/pokemon_audios/*.m4a', { query: '?url', import: 'default' })
+
+export async function urlAudioAnim(nombre: string): Promise<string | null> {
+    const cargar = audiosAnim[`../assets/audio/battle_anims/${nombre}`]
+    return cargar ? cargar() : null
+}
+
+export async function urlGrito(id: number): Promise<string | null> {
+    const cargar = audiosGrito[`../assets/audio/pokemon_audios/${id}.m4a`]
+    return cargar ? cargar() : null
+}
+
+const archivosFuente = import.meta.glob<string>(
+    ['../assets/typography/*.{ttf,otf,woff,woff2}', '../assets/fonts/*.{ttf,otf,woff,woff2}'],
+    { eager: true, query: '?url', import: 'default' },
+)
 
 export async function cargarFuente(): Promise<boolean> {
     const url = Object.values(archivosFuente)[0]
@@ -107,5 +136,22 @@ export async function cargarDatosAnim(fx: string): Promise<DatosAnim[] | null> {
 
 export async function urlHojaAnim(graphic: string): Promise<string | null> {
     const cargar = hojasAnim[`../assets/images/battle_anims/${graphic}.png`]
+    return cargar ? cargar() : null
+}
+
+const iconosPokemon = new Map<number, () => Promise<string>>()
+for (const [ruta, cargar] of Object.entries(import.meta.glob<string>('../assets/images/pokemon/icons/*/*.png', { query: '?url', import: 'default' }))) {
+    const m = ruta.match(/\/(\d+)\.png$/)
+    if (m) iconosPokemon.set(Number(m[1]), cargar)
+}
+const iconosObjeto = import.meta.glob<string>('../assets/images/items/*.png', { query: '?url', import: 'default' })
+
+export async function urlIconoPokemon(id: number): Promise<string | null> {
+    const cargar = iconosPokemon.get(id)
+    return cargar ? cargar() : null
+}
+
+export async function urlIconoObjeto(clave: string): Promise<string | null> {
+    const cargar = iconosObjeto[`../assets/images/items/${clave.replace(/-/g, '_')}.png`]
     return cargar ? cargar() : null
 }

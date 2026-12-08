@@ -1,11 +1,12 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
-import type { Entrenadores, Interfaz, ItemMenu } from './tipos'
-import { POKEMON_ALIADO, POKEMON_RIVAL } from './config'
-import { crearPokemon } from './calculo'
+import type { Entrenadores, Estado, FilaMochila, Interfaz, ItemMenu, Lado, TarjetaEquipo } from './tipos'
+import { EQUIPO_ALIADO, EQUIPO_RIVAL, MOCHILA_ALIADO, MOCHILA_RIVAL } from './config'
+import { ErrorEquipo, crearEquipo } from './calculo'
 import { crearEscenario } from './escenario'
 import type { Elementos, Escenario } from './escenario'
 import { jugarCombate } from './motor'
-import { FaltaRecurso, cargarSpritePokemon } from './recursos'
+import { AUDIO, FaltaRecurso, cargarSpritePokemon } from './recursos'
+import { detenerMusica, iniciarMusica, reproducir } from './sonido'
 import { dormir } from './utiles'
 
 class Cancelado extends Error { }
@@ -26,6 +27,9 @@ export function useCombate(entrenadores: Entrenadores) {
     const [seleccion, setSeleccion] = useState(true)
     const [vida, setVida] = useState({ p: 1, e: 1 })
     const [psTexto, setPsTexto] = useState('')
+    const [activos, setActivos] = useState({ p: EQUIPO_ALIADO[0].id, e: EQUIPO_RIVAL[0].id })
+    const [pantalla, setPantalla] = useState<{ k: 'equipo'; tarjetas: TarjetaEquipo[]; mensaje: string; cancelar: boolean } | { k: 'mochila'; filas: FilaMochila[] } | null>(null)
+    const [estados, setEstados] = useState<Record<Lado, Estado | null>>({ p: null, e: null })
 
     const vivo = useRef(true)
     const ocupado = useRef(false)
@@ -38,7 +42,7 @@ export function useCombate(entrenadores: Entrenadores) {
 
     useEffect(() => {
         vivo.current = true
-        return () => { vivo.current = false }
+        return () => { vivo.current = false; detenerMusica() }
     }, [])
 
     const ui = useMemo<Interfaz>(() => ({
@@ -62,14 +66,37 @@ export function useCombate(entrenadores: Entrenadores) {
                 setMenu(items as ItemMenu<unknown>[])
             })
         },
+        elegirEquipo(tarjetas, opciones) {
+            return new Promise<number | null>(res => {
+                resolver.current = v => res(v as number | null)
+                setPantalla({ k: 'equipo', tarjetas, ...opciones })
+            })
+        },
+        elegirMochila(filas) {
+            return new Promise<string | null>(res => {
+                resolver.current = v => res(v as string | null)
+                setPantalla({ k: 'mochila', filas })
+            })
+        },
         pintarVida(m, valor) {
             setVida(v => ({ ...v, [m.lado]: valor / m.st.hp }))
             if (m.lado === 'p') setPsTexto(`${Math.ceil(valor)} / ${m.st.hp}`)
         },
+        fijarEstado(m) {
+            setEstados(s => ({ ...s, [m.lado]: m.estado ?? null }))
+        },
+        fijarActivo(m) {
+            setEstados(s => ({ ...s, [m.lado]: m.estado ?? null }))
+            setActivos(a => ({ ...a, [m.lado]: m.id }))
+            setVida(v => ({ ...v, [m.lado]: m.hp / m.st.hp }))
+            if (m.lado === 'p') setPsTexto(`${m.hp} / ${m.st.hp}`)
+        },
     }), [])
 
     const elegirOpcion = (v: unknown) => {
+        reproducir(AUDIO.sonidoSeleccionar)
         setMenu([])
+        setPantalla(null)
         resolver.current?.(v)
         resolver.current = null
     }
@@ -88,25 +115,29 @@ export function useCombate(entrenadores: Entrenadores) {
         const el = leerElementos()
         if (!el) return
         ocupado.current = true
+        reproducir(AUDIO.sonidoSeleccionar)
+        iniciarMusica(AUDIO.musicaCombate)
         escenario.current ??= crearEscenario(el)
         const esc = escenario.current
         esc.reiniciar()
         setSeleccion(false)
         setVida({ p: 1, e: 1 })
-        const P = crearPokemon(POKEMON_ALIADO, 'p'), E = crearPokemon(POKEMON_RIVAL, 'e')
-        setPsTexto(`${P.hp} / ${P.st.hp}`)
         try {
-            const [animP, animE] = await Promise.all([
-                cargarSpritePokemon(P.id, 'espalda'),
-                cargarSpritePokemon(E.id, 'frente'),
+            const eq = { p: crearEquipo(EQUIPO_ALIADO, 'p'), e: crearEquipo(EQUIPO_RIVAL, 'e') }
+            setActivos({ p: eq.p[0].id, e: eq.e[0].id })
+            setPsTexto(`${eq.p[0].hp} / ${eq.p[0].st.hp}`)
+            await Promise.all([
+                ...eq.p.map(m => cargarSpritePokemon(m.id, 'espalda')),
+                ...eq.e.map(m => cargarSpritePokemon(m.id, 'frente')),
+                esc.cargarRecursos([...eq.p, ...eq.e].flatMap(m => m.mov.map(x => x.fx))),
             ])
-            await Promise.all([esc.cargarRecursos([...P.mov, ...E.mov].map(m => m.fx)), esc.cargarSprite('p', animP), esc.cargarSprite('e', animE)])
-            await jugarCombate(ui, esc, P, E, jugadores.current)
+            await jugarCombate(ui, esc, eq, jugadores.current, { p: { ...MOCHILA_ALIADO }, e: { ...MOCHILA_RIVAL } })
         } catch (err) {
-            if (err instanceof FaltaRecurso) setMensaje(err.message)
+            if (err instanceof FaltaRecurso || err instanceof ErrorEquipo) setMensaje(err.message)
             else if (!(err instanceof Cancelado)) console.error(err)
         } finally {
             ocupado.current = false
+            detenerMusica()
             if (vivo.current) setSeleccion(true)
         }
     }
@@ -114,8 +145,8 @@ export function useCombate(entrenadores: Entrenadores) {
     return {
         refs: { escena, efectos, posJugador, posRival, sprJugador, sprRival, hudJugador, hudRival },
         mensaje: msg.t.slice(0, msg.n), mensajeCompleto: msg.t, esperando: msg.esp,
-        menu, seleccion, vida, psTexto,
+        menu, seleccion, vida, psTexto, activos, estados, pantalla,
         empezar, elegirOpcion,
         saltarTexto: () => { saltar.current = true },
     }
-}
+}
