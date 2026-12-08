@@ -2,12 +2,14 @@ import { useEffect, useState } from 'react'
 import '../batalla/batalla.css'
 import { useAjuste } from '../batalla/ajuste'
 import { NIVEL } from '../batalla/calculo'
-import { ENTRENADOR_1, ENTRENADOR_2, EXP_ALIADO, POKEMON_ALIADO, POKEMON_RIVAL } from '../batalla/config'
+import { ENTRENADOR_1, ENTRENADOR_2, EXP_ALIADO } from '../batalla/config'
 import { TIPO_FILA, especieDe } from '../batalla/datos'
 import { IMG, cargarFuente } from '../batalla/recursos'
-import type { ItemMenu, Tipo } from '../batalla/tipos'
+import type { Estado, FilaMochila, ItemMenu, TarjetaEquipo, Tipo } from '../batalla/tipos'
 import { useCombate } from '../batalla/useCombate'
+import { fijarSilencio } from '../batalla/sonido'
 
+const FILA_ESTADO: Record<Estado, number> = { quemar: 1, congelar: 3, paralizar: 4, envenenar: 5, dormir: 6, toxico: 7 }
 const GLIFOS = '0123456789/' /* Esto es para renderizar los números señalados y que se puedan renderizar. Y pq tengo los números en sprite también ps.*/
 const ANCHO_EXP = 85 /* Ancho en px de la barra de EXP jugador. El combate no usa experiencia asi que queda meramente decorativa, pq si no me daba toc. */
 const nombreDe = (id: number) => especieDe(id).n /* Nombre de la especie de Poke, si no les gusta decirles especie reclamen a la profeco ps.*/
@@ -65,6 +67,74 @@ function Nivel() {
     return <span className="nivel"><i className="etNv" /><Numeros texto={String(NIVEL)} /></span> /* Retorna un <span> que es el nivel del Poketomon, con un icono de nivel y los numeros del nivel. */
 }
 
+function IconoEstado({ estado }: { estado: Estado | null }) {
+    return estado ? <i className="estado" style={{ backgroundPositionY: `calc(${-FILA_ESTADO[estado] * 8} * var(--u))` }} /> : null
+}
+
+const CATEGORIAS = ['Medicinas', 'Batalla']
+
+function PantallaEquipo({ tarjetas, mensaje, cancelar, elegir }: { tarjetas: TarjetaEquipo[]; mensaje: string; cancelar: boolean; elegir: (v: number | null) => void }) {
+    return (
+        <div className="pantalla equipo">
+            <div className="rejilla">
+                {Array.from({ length: 6 }, (_, i) => {
+                    const t = tarjetas[i]
+                    if (!t) return <div key={i} className="tarjeta vacia" />
+                    const razon = t.hp / t.max
+                    return (
+                        <button key={i} type="button" disabled={t.off} onClick={() => elegir(t.v)}
+                            className={`tarjeta${t.actual ? ' actual' : ''}${t.hp <= 0 ? ' debil' : ''}`}>
+                            <i className="bola" />
+                            {t.icono && <img className="mini" src={t.icono} alt="" />}
+                            {t.objeto?.icono && <img className="obj" src={t.objeto.icono} alt="" />}
+                            <span className="nom">{t.n}</span>
+                            {t.estado && <i className="estadoMini" style={{ backgroundPositionY: `calc(${-FILA_ESTADO[t.estado] * 8} * var(--u))` }} />}
+                            <span className="barra"><i className={razon <= .2 ? 'rojo' : razon <= .5 ? 'amarillo' : undefined} style={{ width: `${Math.max(t.hp > 0 ? 3 : 0, razon * 100)}%` }} /></span>
+                            <span className="nv">Nv.{t.nivel}</span>
+                            <span className="ps">{t.hp}/{t.max}</span>
+                        </button>
+                    )
+                })}
+            </div>
+            <div className="aviso">{mensaje}</div>
+            {cancelar && <button type="button" className="cancelar" onClick={() => elegir(null)}>CANCELAR</button>}
+        </div>
+    )
+}
+
+function PantallaMochila({ filas, elegir }: { filas: FilaMochila[]; elegir: (v: string | null) => void }) {
+    const disponibles = CATEGORIAS.filter(k => filas.some(f => f.categoria === k))
+    const [pestana, setPestana] = useState(disponibles[0] ?? CATEGORIAS[0])
+    const [sobre, setSobre] = useState<FilaMochila | null>(null)
+    const lista = filas.filter(f => f.categoria === pestana)
+    return (
+        <div className="pantalla mochila">
+            <div className="pestanas">
+                {CATEGORIAS.map(k => (
+                    <button key={k} type="button" disabled={!disponibles.includes(k)} className={`pestana${k === pestana ? ' activa' : ''}`}
+                        onClick={() => { setPestana(k); setSobre(null) }}>{k}</button>
+                ))}
+            </div>
+            <div className="detalle">
+                {sobre?.icono && <img src={sobre.icono} alt="" />}
+                <b>{pestana}</b>
+            </div>
+            <div className="lista">
+                {lista.map(f => (
+                    <button key={f.v} type="button" disabled={f.off} className="fila"
+                        onMouseEnter={() => setSobre(f)} onFocus={() => setSobre(f)} onClick={() => elegir(f.v)}>
+                        {f.icono ? <img src={f.icono} alt="" /> : <span className="hueco" />}
+                        <span className="nom">{f.n}</span>
+                        <span className="cant">×{f.cant}</span>
+                    </button>
+                ))}
+            </div>
+            <div className="aviso">{sobre ? sobre.descripcion : 'Elige un objeto.'}</div>
+            <button type="button" className="cancelar" onClick={() => elegir(null)}>CANCELAR</button>
+        </div>
+    )
+}
+
 /* Trae las propiedades que se usaran en la batalla, como los nombres de los entrenadores. */
 export interface PropsBatalla {
     /* UserName del jugador.*/
@@ -80,7 +150,14 @@ export default function Batalla({ entrenador1 = ENTRENADOR_1, entrenador2 = ENTR
     const r = c.refs /* Trae las referencias (en assets) a los elementos HTML que se van a usar en la batalla, como los sprites de los Pokémon, los HUDs (información fija que ves encima de la pantalla del juego) y el panel de mensajes. */
     const [sobre, setSobre] = useState<ItemMenu<unknown> | null>(null) /* Crea un estado (sobre) que guarda el boton del menu sobre el cual esta el mouse, para mostrar la información del movimiento o ataque que se va a usar. Si no hay ninguno, es null. */
 
+    const [silenciado, setSilenciado] = useState(false)
+
     useEffect(() => { void cargarFuente() }, []) /* Carga la fuente al iniciar la pantalla (los corchetes vacios hacen que solo pase una vez). */
+
+    const alternarSonido = () => {
+    fijarSilencio(!silenciado)
+    setSilenciado(!silenciado)
+    }
 
     /* Retorna el JSX (código HTML con lógica de React) que dibuja la batalla en pantalla.*/
     return (
@@ -93,11 +170,12 @@ export default function Batalla({ entrenador1 = ENTRENADOR_1, entrenador2 = ENTR
                     
                     <div className="capa" id="plataformaJugador" style={{ backgroundImage: `url(${IMG.plataformaJugador})` }} /> {/* Capa de la plataforma del jugador, que se mueve más rápido que el cielo pero más lento que los Pokémon para dar sensación de profundidad. */}
 
-                    <div className="pos" id="posRival" ref={r.posRival}><img id="pokemonRival" ref={r.sprRival} alt={nombreDe(POKEMON_RIVAL)} /></div> {/* Contenedor del Pokémon rival, que tiene un <img> con el sprite del Pokémon y un alt con el nombre de la especie. */}
-                    <div className="pos" id="posJugador" ref={r.posJugador}><img id="pokemonJugador" ref={r.sprJugador} alt={nombreDe(POKEMON_ALIADO)} /></div> {/* Contenedor del Pokémon aliado, que tiene un <img> con el sprite del Pokémon y un alt con el nombre de la especie. */}
+                    <div className="pos" id="posRival" ref={r.posRival}><img id="pokemonRival" ref={r.sprRival} alt={nombreDe(c.activos.e)} /></div> {/* Contenedor del Pokémon rival, que tiene un <img> con el sprite del Pokémon y un alt con el nombre de la especie. */}
+                    <div className="pos" id="posJugador" ref={r.posJugador}><img id="pokemonJugador" ref={r.sprJugador} alt={nombreDe(c.activos.p)} /></div> {/* Contenedor del Pokémon aliado, que tiene un <img> con el sprite del Pokémon y un alt con el nombre de la especie. */}
                 
                     <div className="hud" id="hudRival" ref={r.hudRival}> {/* Contenedor del HUD (interfaz de usuario) del rival, que tiene el nombre del Pokémon, el nivel y la barra de vida. */}
-                        <Ajustado className="nombre" texto={nombreDe(POKEMON_RIVAL)} /> {/* Muestra el nombre del Pokémon rival, ajustado al tamaño de la pantalla. */}
+                        <Ajustado className="nombre" texto={nombreDe(c.activos.e)} /> {/* Muestra el nombre del Pokémon rival, ajustado al tamaño de la pantalla. */}
+                        <IconoEstado estado={c.estados.e} />
                         <Nivel /> {/* Muestra el nivel del Pokémon rival, con un icono y los números del nivel. */}
                         <i className="etiquetaPS" /> {/* Muestra la etiqueta de PS (puntos de salud) del Pokémon rival, que es un icono fijo. */}
                         <i className={'vida' + claseBarra(c.vida.e)} style={{ width: `calc(${c.vida.e * 48} * var(--u))` }} /> {/* Muestra la barra de vida del Pokémon rival, que cambia de color según el porcentaje de vida y se ajusta al tamaño de la pantalla. */}
@@ -106,7 +184,8 @@ export default function Batalla({ entrenador1 = ENTRENADOR_1, entrenador2 = ENTR
                     </div>
 
                     <div className="hud" id="hudJugador" ref={r.hudJugador}> {/* Contenedor del HUD (interfaz de usuario) del jugador, que tiene el nombre del Pokémon, el nivel, la barra de vida y la barra de experiencia. */}
-                        <Ajustado className="nombre" texto={nombreDe(POKEMON_ALIADO)} /> {/* Muestra el nombre del Pokémon aliado, ajustado al tamaño de la pantalla. */}
+                        <Ajustado className="nombre" texto={nombreDe(c.activos.p)} /> {/* Muestra el nombre del Pokémon aliado, ajustado al tamaño de la pantalla. */}
+                        <IconoEstado estado={c.estados.p} />
                         <Nivel /> {/* Muestra el nivel del Pokémon aliado, con un icono y los números del nivel. */}
                         <i className="etiquetaPS" /> {/* Muestra la etiqueta de PS (puntos de salud) del Pokémon aliado, que es un icono fijo. */}
                         <i className={'vida' + claseBarra(c.vida.p)} style={{ width: `calc(${c.vida.p * 48} * var(--u))` }} /> {/* Muestra la barra de vida del Pokémon aliado, que cambia de color según el porcentaje de vida y se ajusta al tamaño de la pantalla. */}
@@ -138,11 +217,24 @@ export default function Batalla({ entrenador1 = ENTRENADOR_1, entrenador2 = ENTR
                                     onBlur={() => setSobre(null)} /* Oculta la info del movimiento seleccionado al desenfocar el boton con el teclado. */
                                     onClick={() => { setSobre(null); c.elegirOpcion(it.v) }} /* Al hacer click en el botón, se oculta la info del movimiento seleccionado y se llama a la función elegirOpcion con el valor de la opción (it.v) para avanzar en el combate. */
                                 >
+                                    {it.icono && <img className="icono" src={it.icono} alt="" />}
                                     <Ajustado className="etq" texto={it.titulo} /> {/* Muestra el texto de la opción del menu. */}
                                 </button>
                             ))}
                         </div>
                     </div>
+
+                    <button id="sonido" type="button" aria-label={silenciado ? 'Activar sonido' : 'Silenciar'} aria-pressed={silenciado} onClick={alternarSonido}>
+                        <svg viewBox="0 0 12 10" width="100%" height="100%" shapeRendering="crispEdges" fill="currentColor">
+                            <path d="M1 3h2l3-2v8L3 7H1z" />
+                            {silenciado
+                                ? <path d="M8 3l3 4M11 3L8 7" stroke="currentColor" strokeWidth="1" fill="none" />
+                                : <path d="M8 3.5v3M10 2v6" stroke="currentColor" strokeWidth="1" fill="none" />}
+                        </svg>
+                    </button>
+
+                    {c.pantalla?.k === 'equipo' && <PantallaEquipo tarjetas={c.pantalla.tarjetas} mensaje={c.pantalla.mensaje} cancelar={c.pantalla.cancelar} elegir={c.elegirOpcion} />}
+                    {c.pantalla?.k === 'mochila' && <PantallaMochila filas={c.pantalla.filas} elegir={c.elegirOpcion} />}
 
                     {/* Muestra la pantalla de selección de jugadores al inicio de la batalla, con los nombres de los entrenadores y un botón para comenzar el combate. Se muestra solo si c.seleccion es true. */}
                     {c.seleccion && ( 

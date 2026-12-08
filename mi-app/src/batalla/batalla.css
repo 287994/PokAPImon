@@ -36,20 +36,20 @@
 
 .batalla .pos { position: absolute; translate: -50% 0; transform-origin: 50% 100%; visibility: hidden; }
 .batalla #posRival   { left: calc(216 * var(--u)); bottom: calc(86 * var(--u)); }
-.batalla #posJugador { left: calc(104 * var(--u)); bottom: calc(50 * var(--u)); }
+.batalla #posJugador { left: calc(104 * var(--u)); bottom: calc(42 * var(--u)); }
 .batalla .pos img { display: block; image-rendering: pixelated; transform-origin: 50% 100%; }
 
 .batalla #efectos { position: absolute; inset: 0; pointer-events: none; z-index: 9; }
 
 .batalla .pokebola {
-    position: absolute;
+    position: absolute; 
     width: calc(13 * var(--u));
     translate: -50% -100%;
     image-rendering: pixelated;
 }
 
 .batalla .hud {
-    position: absolute; z-index: 6; width: calc(130 * var(--u));
+    position: absolute; z-index: 10; width: calc(130 * var(--u));
     background-size: 100% 100%; image-rendering: pixelated;
     visibility: hidden;
 }
@@ -187,8 +187,32 @@
 .batalla .denso .btn.v4 { border-image-source: url('../assets/images/ui/legacy/windows/window_4_thin.png'); }
 .batalla .btn.v5 { border-image-source: url('../assets/images/ui/legacy/windows/window_5.png'); }
 .batalla .denso .btn.v5 { border-image-source: url('../assets/images/ui/legacy/windows/window_5_thin.png'); }
-.batalla .btn.v6 { border-image-source: url('../assets/images/ui/legacy/windows/window_2.png'); filter: hue-rotate(48deg) saturate(1.25); }
+.batalla .btn.v6 { border-image-source: url('../assets/images/ui/legacy/windows/window_2.png'); filter: hue-rotate(40deg) saturate(1.25); }
 .batalla .denso .btn.v6 { border-image-source: url('../assets/images/ui/legacy/windows/window_2_thin.png'); }
+.batalla .btn.v7 { border-image-source: url('../assets/images/ui/legacy/windows/window_2.png'); filter: hue-rotate(-12deg) brightness(.8); }
+.batalla .denso .btn.v7 { border-image-source: url('../assets/images/ui/legacy/windows/window_2_thin.png'); }
+.batalla .btn.v8 { border-image-source: url('../assets/images/ui/legacy/windows/window_4.png'); filter: hue-rotate(66deg) saturate(.9); }
+.batalla .denso .btn.v8 { border-image-source: url('../assets/images/ui/legacy/windows/window_4_thin.png'); }
+.batalla .btn.v9 { border-image-source: url('../assets/images/ui/legacy/windows/window_2.png'); filter: hue-rotate(22deg) saturate(.7) brightness(.85); }
+.batalla .denso .btn.v9 { border-image-source: url('../assets/images/ui/legacy/windows/window_2_thin.png'); }
+.batalla .btn.v10 { border-image-source: url('../assets/images/ui/legacy/windows/window_4.png'); filter: hue-rotate(18deg) saturate(.6) brightness(1.1); }
+.batalla .denso .btn.v10 { border-image-source: url('../assets/images/ui/legacy/windows/window_4_thin.png'); }
+.batalla .btn.v11 { border-image-source: url('../assets/images/ui/legacy/windows/window_2.png'); filter: hue-rotate(-45deg); }
+.batalla .denso .btn.v11 { border-image-source: url('../assets/images/ui/legacy/windows/window_2_thin.png'); }
+.batalla .btn.v12 { border-image-source: url('../assets/images/ui/legacy/windows/window_3.png'); filter: hue-rotate(-40deg) saturate(1.1); }
+.batalla .denso .btn.v12 { border-image-source: url('../assets/images/ui/legacy/windows/window_3_thin.png'); }
+.batalla .btn.v13 { border-image-source: url('../assets/images/ui/legacy/windows/window_2.png'); filter: hue-rotate(30deg) saturate(.5) brightness(.8); }
+.batalla .denso .btn.v13 { border-image-source: url('../assets/images/ui/legacy/windows/window_2_thin.png'); }
+.batalla .btn.v14 { border-image-source: url('../assets/images/ui/legacy/windows/window_4.png'); filter: hue-rotate(56deg) brightness(.7); }
+.batalla .denso .btn.v14 { border-image-source: url('../assets/images/ui/legacy/windows/window_4_thin.png'); }
+.batalla .btn.v15 { border-image-source: url('../assets/images/ui/legacy/windows/window_4.png'); filter: hue-rotate(36deg) brightness(.85); }
+.batalla .denso .btn.v15 { border-image-source: url('../assets/images/ui/legacy/windows/window_4_thin.png'); }
+.batalla .btn.v16 { border-image-source: url('../assets/images/ui/legacy/windows/window_1.png'); filter: brightness(.55); }
+.batalla .denso .btn.v16 { border-image-source: url('../assets/images/ui/legacy/windows/window_1_thin.png'); }
+.batalla .btn.v17 { border-image-source: url('../assets/images/ui/legacy/windows/window_5.png'); filter: saturate(.4) brightness(1.1); }
+.batalla .denso .btn.v17 { border-image-source: url('../assets/images/ui/legacy/windows/window_5_thin.png'); }
+.batalla .btn.v18 { border-image-source: url('../assets/images/ui/legacy/windows/window_2.png'); filter: hue-rotate(-55deg) saturate(.6) brightness(1.15); }
+.batalla .denso .btn.v18 { border-image-source: url('../assets/images/ui/legacy/windows/window_2_thin.png'); }
 .batalla .btn::before {
     content: ''; position: absolute; left: calc(1 * var(--u)); top: 50%; translate: 0 -50%;
     width: calc(4 * var(--u)); height: calc(7 * var(--u)); visibility: hidden;
@@ -201,3 +225,80 @@
 .batalla .btn:disabled::before { visibility: hidden; }
 .batalla #menu .btn:nth-child(5):last-child { grid-column: 1 / -1; }
 .batalla #comenzar { width: calc(96 * var(--u)); height: calc(17 * var(--u)); padding-left: calc(8 * var(--u)); }
+
+.batalla #sonido {
+    position: absolute; top: calc(2 * var(--u)); right: calc(2 * var(--u)); z-index: 30;
+    width: calc(15 * var(--u)); height: calc(13 * var(--u)); padding: calc(1 * var(--u)) calc(2 * var(--u)); box-sizing: border-box;
+    border: calc(3 * var(--u)) solid transparent; border-image: url('../assets/images/ui/legacy/windows/window_1_thin.png') 6 fill / calc(3 * var(--u)) stretch;
+    background: none; color: var(--tinta); cursor: pointer;
+}
+.batalla #sonido:hover { filter: brightness(.95); }
+
+.batalla .hud .estado {
+    position: absolute; display: block; width: calc(20 * var(--u)); height: calc(8 * var(--u));
+    background: url('../assets/images/statuses_es-ES.png') 0 0 / calc(22 * var(--u)) calc(64 * var(--u)) no-repeat;
+    image-rendering: pixelated;
+}
+.batalla #hudRival .estado   { left: calc(8 * var(--u));  top: calc(13 * var(--u)); }
+.batalla #hudJugador .estado { left: calc(14 * var(--u)); top: calc(13 * var(--u)); }
+.batalla .btn .icono { flex: none; height: calc(16 * var(--u)); width: auto; max-width: calc(20 * var(--u)); object-fit: contain; image-rendering: pixelated; margin: calc(-3 * var(--u)) 0; pointer-events: none; }
+.batalla .denso .btn .icono { height: calc(13 * var(--u)); margin: calc(-3 * var(--u)) 0; }
+
+.batalla .pantalla {
+    position: absolute; inset: 0; z-index: 20; font-size: calc(6 * var(--u)); color: #fff;
+    text-shadow: calc(.6 * var(--u)) calc(.6 * var(--u)) 0 #303038;
+    background: #3c3c50 repeating-linear-gradient(0deg, rgba(255,255,255,.06) 0 calc(1 * var(--u)), transparent calc(1 * var(--u)) calc(3 * var(--u)));
+}
+.batalla .pantalla button { font: inherit; color: inherit; text-shadow: inherit; cursor: pointer; }
+.batalla .pantalla button:disabled { cursor: default; }
+.batalla .pantalla .aviso {
+    position: absolute; left: calc(6 * var(--u)); top: calc(142 * var(--u)); width: calc(222 * var(--u)); height: calc(32 * var(--u));
+    box-sizing: border-box; padding: calc(7 * var(--u)) calc(9 * var(--u)); font-size: calc(7 * var(--u)); line-height: 1.5;
+    background: #fff; color: #484848; text-shadow: none; border: calc(2 * var(--u)) solid #282828; border-radius: calc(3 * var(--u));
+    box-shadow: inset 0 0 0 calc(1 * var(--u)) #b8a088;
+}
+.batalla .pantalla .cancelar {
+    position: absolute; left: calc(236 * var(--u)); top: calc(148 * var(--u)); width: calc(78 * var(--u)); height: calc(22 * var(--u));
+    background: #2860d8; border: calc(2 * var(--u)) solid #a8c0f8; border-radius: calc(6 * var(--u)); padding: 0; font-size: calc(7 * var(--u));
+}
+.batalla .pantalla .cancelar:hover, .batalla .pantalla .cancelar:focus-visible { background: #3c78f0; outline: none; border-color: #f06010; }
+
+.batalla .equipo .rejilla {
+    position: absolute; left: calc(6 * var(--u)); top: calc(6 * var(--u)); width: calc(308 * var(--u));
+    display: grid; grid-template-columns: 1fr 1fr; grid-template-rows: repeat(3, calc(38 * var(--u))); grid-auto-flow: column; gap: calc(7 * var(--u)) calc(6 * var(--u));
+}
+.batalla .tarjeta {
+    position: relative; display: block; padding: 0; margin: 0; text-align: left; box-sizing: border-box;
+    background: linear-gradient(#78b8f0 0 46%, #4870c8 46% 100%); border: calc(1.5 * var(--u)) solid #284880; border-radius: calc(2 * var(--u));
+}
+.batalla .tarjeta.actual { background: linear-gradient(#98e4f8 0 46%, #58b4e8 46% 100%); }
+.batalla .tarjeta.debil { background: linear-gradient(#f0a0a8 0 46%, #c85868 46% 100%); border-color: #803040; }
+.batalla .tarjeta.vacia { background: rgba(0,0,0,.25); border-color: rgba(0,0,0,.3); }
+.batalla .tarjeta:not(.vacia):not(:disabled):hover, .batalla .tarjeta:not(.vacia):focus-visible { border-color: #f06010; box-shadow: 0 0 0 calc(1.2 * var(--u)) #f06010; outline: none; }
+.batalla .tarjeta:disabled:not(.actual):not(.debil) { filter: brightness(.7) saturate(.7); }
+.batalla .tarjeta > * { position: absolute; image-rendering: pixelated; }
+.batalla .tarjeta .bola { left: calc(2 * var(--u)); top: calc(3 * var(--u)); width: calc(24 * var(--u)); height: calc(24 * var(--u)); background: url('../assets/images/ui/legacy/pb_tray_ball.png') 0 0 / calc(96 * var(--u)) calc(24 * var(--u)) no-repeat; }
+.batalla .tarjeta .mini { left: calc(0 * var(--u)); top: calc(2 * var(--u)); height: calc(24 * var(--u)); width: auto; }
+.batalla .tarjeta .obj { left: calc(21 * var(--u)); top: calc(20 * var(--u)); width: calc(11 * var(--u)); }
+.batalla .tarjeta .nom { left: calc(36 * var(--u)); top: calc(3 * var(--u)); right: calc(26 * var(--u)); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; text-transform: uppercase; }
+.batalla .tarjeta .estadoMini { right: calc(3 * var(--u)); top: calc(3 * var(--u)); width: calc(20 * var(--u)); height: calc(8 * var(--u)); background: url('../assets/images/statuses_es-ES.png') 0 0 / calc(22 * var(--u)) calc(64 * var(--u)) no-repeat; }
+.batalla .tarjeta .barra { left: calc(44 * var(--u)); top: calc(13 * var(--u)); width: calc(96 * var(--u)); height: calc(4.5 * var(--u)); box-sizing: border-box; background: #303038; border: calc(.8 * var(--u)) solid #f8f8f8; border-radius: calc(2.5 * var(--u)); padding: calc(.5 * var(--u)); }
+.batalla .tarjeta .barra::before { content: 'PS'; position: absolute; left: calc(-9 * var(--u)); top: calc(-1.8 * var(--u)); color: #f87068; font-size: calc(4.5 * var(--u)); }
+.batalla .tarjeta .barra i { display: block; height: 100%; background: #30d048; border-radius: calc(1.5 * var(--u)); }
+.batalla .tarjeta .barra i.amarillo { background: #f8c828; }
+.batalla .tarjeta .barra i.rojo { background: #f84830; }
+.batalla .tarjeta .nv { left: calc(8 * var(--u)); bottom: calc(2.5 * var(--u)); }
+.batalla .tarjeta .ps { right: calc(5 * var(--u)); bottom: calc(2.5 * var(--u)); }
+
+.batalla .mochila .pestanas { position: absolute; left: calc(6 * var(--u)); top: calc(6 * var(--u)); width: calc(308 * var(--u)); display: grid; grid-template-columns: repeat(4, 1fr); gap: calc(4 * var(--u)); }
+.batalla .mochila .pestana { height: calc(17 * var(--u)); padding: 0; background: #586898; border: calc(1.5 * var(--u)) solid #283060; border-radius: calc(3 * var(--u)) calc(3 * var(--u)) 0 0; }
+.batalla .mochila .pestana.activa { background: #e8a038; border-color: #805018; }
+.batalla .mochila .pestana:disabled { opacity: .4; }
+.batalla .mochila .detalle { position: absolute; left: calc(6 * var(--u)); top: calc(28 * var(--u)); width: calc(92 * var(--u)); height: calc(108 * var(--u)); box-sizing: border-box; background: #78a8e0; border: calc(2 * var(--u)) solid #284880; border-radius: calc(3 * var(--u)); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: calc(8 * var(--u)); }
+.batalla .mochila .detalle img { width: calc(48 * var(--u)); image-rendering: pixelated; }
+.batalla .mochila .lista { position: absolute; left: calc(104 * var(--u)); top: calc(28 * var(--u)); width: calc(210 * var(--u)); height: calc(108 * var(--u)); box-sizing: border-box; overflow-y: auto; overflow-x: hidden; background: #f8f0d8; border: calc(2 * var(--u)) solid #805018; border-radius: calc(3 * var(--u)); scrollbar-width: thin; }
+.batalla .mochila .fila { display: flex; align-items: center; gap: calc(4 * var(--u)); width: 100%; height: calc(20 * var(--u)); padding: 0 calc(6 * var(--u)); background: transparent; border: 0; border-bottom: calc(.8 * var(--u)) dashed #c8b890; color: #484848; text-shadow: none; text-align: left; }
+.batalla .mochila .fila img, .batalla .mochila .fila .hueco { flex: none; width: calc(17 * var(--u)); height: calc(17 * var(--u)); image-rendering: pixelated; }
+.batalla .mochila .fila .nom { flex: 1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.batalla .mochila .fila:not(:disabled):hover, .batalla .mochila .fila:not(:disabled):focus-visible { background: #f8d878; outline: none; }
+.batalla .mochila .fila:disabled { opacity: .4; }
