@@ -1,6 +1,6 @@
 // import { StrictMode } from 'react'
 // import { createRoot } from 'react-dom/client'
-// import Batalla from './pages/Batalla'
+import Batalla from './pages/Batalla'
 
 import React, { useState } from 'react';
 import ReactDOM from 'react-dom/client';

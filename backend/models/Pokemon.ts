@@ -10,6 +10,7 @@ interface IPokemon extends Model{
     mov2:string;
     mov3:string;
     mov4:string;
+    object:string;
 }
 
 const Pokemon=sequelize.define<IPokemon>(
@@ -25,21 +26,25 @@ const Pokemon=sequelize.define<IPokemon>(
             allowNull: false,
         },
         mov1:{
-            type: DataTypes.INTEGER,
+            type: DataTypes.STRING,
             allowNull: false,
         },
         mov2:{
-            type: DataTypes.INTEGER,
+            type: DataTypes.STRING,
             allowNull: false,
         },
         mov3:{
-            type: DataTypes.INTEGER,
+            type: DataTypes.STRING,
             allowNull: false,
         },
         mov4:{
-            type: DataTypes.INTEGER,
+            type: DataTypes.STRING,
             allowNull: false,
         },
+        objects:{
+            type: DataTypes.STRING,
+            allowNull: false,
+        }
     },
 );
 
