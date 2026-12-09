@@ -49,8 +49,24 @@ export class UserController{
             return res.status(201).json({message:"usuario creado correctamente"})
 
         } catch (error) {
-               console.error(error); 
+                console.error(error); 
             return res.status(500).json({message:"internal server error"});
+        }
+    }
+
+    public async getUserByName(req:Request, res:Response) {
+        try {
+            const name=req.params.id;
+            if (!name)return res.status(400).json({message: "valor invalido o faltante"});
+
+            const user = await User.findAll({
+                where: {name: name,}
+            });
+
+            if(!user)return res.status(404).json({message: "usuario no encontrado"});
+            
+        } catch (error) {
+            return res.status(500).json({message: "internal server error"});
         }
     }
 }
