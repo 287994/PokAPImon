@@ -1,4 +1,5 @@
 import type {Request, Response} from 'express'
+import bcrypt from 'bcryptjs';  //libreria para generar y verificar hashes
 import {User} from "../models";
 import { CreateUserDTO } from "../dtos/User/CreateUserDTO";
 import { ResponseUserDTO } from "../dtos/User/ResponseUserDTO";
@@ -44,27 +45,70 @@ export class UserController{
 
     public async login(req:Request,res:Response){
         try {
-            const {name, contrasenia} = req.body;
-            const user = await User.findOne({where:{name}});
-            if (!user || user.contrasenia !== contrasenia) {
-                return res.status(401).json({message:"credenciales invalidas"});
-            }
-            return res.status(200).json({idUser: user.idUser, name: user.name});
+            //Extrae el usuario en texto plano
+            const { name, contrasenia } = req.body;
 
+            if (!name || !contrasenia) {
+                return res.status(400).json({ message: "faltan credenciales" });
+            }
+
+            //Busca el usuario unicamente por nombre
+            const user = await User.findOne({ where: { name } });
+
+            if(!user){
+                return res.status(401).json({ message: "credenciales invalidas" });
+            }
+
+            //Compara la contraseña escrita con el hash guardado ('user.contrasenia').
+            //bcrypt extrae el salt del hash almacenado y encripta la entrada con ese mismo salt
+            //y devuelve true si ambos resultados coinciden
+            const passwordValida = await bcrypt.compare(contrasenia, user.contrasenia);
+
+            if (!passwordValida) {
+                return res.status(401).json({ message: "credenciales invalidas" });
+            }
+
+            //Si es valido devuelve los datos publicos del usuario
+            return res.status(200).json({ idUser: user.idUser, name: user.name });
         } catch (error) {
             return res.status(500).json({message:"internal server error"});
         }
     }
 
     public async createUser(req:Request,res:Response){
-        try {
-            const dto = CreateUserDTO.create(req.body);
-            const user=await User.create({...dto});
-            return res.status(201).json({message:"usuario creado correctamente"})
+        try{
+            //Valida y limpia los datos usando el DTO
+            //Se usa un try/catch interno para devolver 400 si el cliente mando los datos mal
+            //en lugar de seguir con el catch general que devuelve 500
+            let dto: CreateUserDTO;
+            try{
+                dto = CreateUserDTO.create(req.body);
+            }catch(error){
+                return res.status(400).json({
+                    message: error instanceof Error ? error.message : "datos invalidos",
+                });
+            }
 
-        } catch (error) {
-               console.error(error); 
-            return res.status(500).json({message:"internal server error"});
+            //Consulta si ya existe un usuario con ese mismo nombre
+            const existente = await User.findOne({ where: { name: dto.name } });
+            if(existente){
+                return res.status(409).json({ message: "el nombre de usuario ya existe" });
+            }
+
+            //Encripta la contraseña con un salt round de 10
+            //Genera una cadena aleatoria (salt) + 2^10 (1,024) rondas de procesamiento
+            const hashedPassword = await bcrypt.hash(dto.contrasenia, 10);
+
+            //Guarda el usuario en postgre sustituyendo la clave original por el hash
+            await User.create({
+                name: dto.name,
+                contrasenia: hashedPassword,
+            });
+
+            return res.status(201).json({ message: "usuario creado correctamente" });
+        }catch(error){
+            console.error(error);
+            return res.status(500).json({ message: "internal server error" });
         }
     }
 }
