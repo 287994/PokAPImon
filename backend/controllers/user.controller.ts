@@ -42,6 +42,20 @@ export class UserController{
         }
     }
 
+    public async login(req:Request,res:Response){
+        try {
+            const {name, contrasenia} = req.body;
+            const user = await User.findOne({where:{name}});
+            if (!user || user.contrasenia !== contrasenia) {
+                return res.status(401).json({message:"credenciales invalidas"});
+            }
+            return res.status(200).json({idUser: user.idUser, name: user.name});
+
+        } catch (error) {
+            return res.status(500).json({message:"internal server error"});
+        }
+    }
+
     public async createUser(req:Request,res:Response){
         try {
             const dto = CreateUserDTO.create(req.body);

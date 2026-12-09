@@ -1,7 +1,6 @@
 import React, { useState } from 'react';
 import './Login.css';
-
-const API_URL = "http://localhost:3000/usuarios";
+import { iniciarSesion, registrarUsuario } from '../services/usuariosService';
 
 interface LoginProps {
     onAuthSuccess: (username: string) => void;
@@ -29,33 +28,24 @@ export const Login: React.FC<LoginProps> = ({ onAuthSuccess }) => {
             return;
         }
 
-        try {
-            const url = isRegistering? API_URL : `${API_URL}/login`;
-            const res= await fetch(url, {
-                method:"POST",
-                headers:{"Content-Type":"application/json"},
-                body: JSON.stringify({
-                    name: username,
-                    contrasenia: password,})                
-            })
+        const respuesta = isRegistering
+            ? await registrarUsuario(username, password)
+            : await iniciarSesion(username, password);
 
-            if(!res.ok){
-                setError("ERROR: algo salió mal en el proceso de sign in")
-            }
-
-            if(isRegistering){
-                setIsRegistering(false);
-                setPassword('');
-                setConfirmPassword('');
-                setError('REGISTRO EXITOSO, AHORA INICIA SESION');
-                return;
-            }
-
-            onAuthSuccess(username);
-
-        } catch {
-            setError('ERROR: problemas conectando con el servidor');
+        if (respuesta === null) {
+            setError("ERROR: algo salió mal en el proceso de sign in");
+            return;
         }
+
+        if(isRegistering){
+            setIsRegistering(false);
+            setPassword('');
+            setConfirmPassword('');
+            setError('REGISTRO EXITOSO, AHORA INICIA SESION');
+            return;
+        }
+
+        onAuthSuccess(username);
 
     };
 
