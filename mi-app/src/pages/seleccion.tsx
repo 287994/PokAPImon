@@ -1,4 +1,5 @@
 import React from "react";
+import "./seleccion.css";
 export type OpcionMenu = "crear-sala" | "unirse-sala" | "contra-ia" | "crear-equipo";
 interface MenuSeleccionProps {
   onElegir?: (opcion: OpcionMenu) => void;
@@ -40,66 +41,12 @@ const opciones: {
     texto: "#1d2b4f",
   },
 ];
-const estilos = `
-  .menu {
-    position: relative;
-    display: flex;
-    height: 100vh;
-    font-family: "Rubik", system-ui, sans-serif;
-  }
-  .menu__panel {
-    flex: 1;
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    justify-content: center;
-    gap: 1rem;
-    padding: 2rem 1rem;
-    border: 0;
-    cursor: pointer;
-    text-align: center;
-    font: inherit;
-    transition: flex 0.25s ease;
-  }
-  .menu__panel:hover,
-  .menu__panel:focus-visible {
-    flex: 1.25;
-  }
-  .menu__panel:focus-visible {
-    outline: 4px solid #f8f6f1;
-    outline-offset: -8px;
-  }
-  .menu__icono { font-size: 3.5rem; }
-  .menu__titulo { font-size: 1.4rem; font-weight: 700; }
-  .menu__desc { font-size: 0.95rem; opacity: 0.85; max-width: 16ch; }
-  .menu__salir {
-    position: absolute;
-    top: 1rem;
-    left: 1rem;
-    z-index: 1;
-    padding: 0.5rem 1rem;
-    border: 0;
-    border-radius: 999px;
-    background:#f8f6f1;
-    color: #1d2b4f;
-    font: inherit;
-    font-weight: 500;
-    cursor: pointer;
-  }
-  .menu__salir:hover { background: #ffffff; }
-  @media (max-width: 700px) {
-    .menu { flex-wrap: wrap; }
-    .menu__panel { flex: 1 1 50%; padding-top: 3rem; }
-    .menu__panel:hover { flex: 1 1 50%; }
-  }
-`;
 export default function MenuSeleccion({
   onElegir = (opcion) => console.log("Opción elegida:", opcion),
   onCerrarSesion = () => console.log("Sesión cerrada"),
 }: MenuSeleccionProps) {
   return (
     <>
-      <style>{estilos}</style>
       <main className="menu">
         <button className="menu__salir" onClick={onCerrarSesion}>
           ← Cerrar sesión
