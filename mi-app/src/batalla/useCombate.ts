@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
-import type { Entrenadores, Estado, FilaMochila, Interfaz, ItemMenu, Lado, TarjetaEquipo } from './tipos'
-import { EQUIPO_ALIADO, EQUIPO_RIVAL, MOCHILA_ALIADO, MOCHILA_RIVAL } from './config'
+import type { Entrenadores, Estado, FilaMochila, Interfaz, ItemMenu, Lado, PartidaCombate, TarjetaEquipo } from './tipos'
+import { MOCHILA_ALIADO, MOCHILA_RIVAL } from './config'
 import { ErrorEquipo, crearEquipo } from './calculo'
 import { crearEscenario } from './escenario'
 import type { Elementos, Escenario } from './escenario'
@@ -11,7 +11,7 @@ import { dormir } from './utiles'
 
 class Cancelado extends Error { }
 
-export function useCombate(entrenadores: Entrenadores) {
+export function useCombate(entrenadores: Entrenadores, partida: PartidaCombate) {
     const escena = useRef<HTMLDivElement>(null)
     const efectos = useRef<HTMLDivElement>(null)
     const posJugador = useRef<HTMLDivElement>(null)
@@ -27,7 +27,7 @@ export function useCombate(entrenadores: Entrenadores) {
     const [seleccion, setSeleccion] = useState(true)
     const [vida, setVida] = useState({ p: 1, e: 1 })
     const [psTexto, setPsTexto] = useState('')
-    const [activos, setActivos] = useState({ p: EQUIPO_ALIADO[0].id, e: EQUIPO_RIVAL[0].id })
+    const [activos, setActivos] = useState({ p: partida.equipoAliado[0]?.id ?? 0, e: partida.equipoRival[0]?.id ?? 0 })
     const [pantalla, setPantalla] = useState<{ k: 'equipo'; tarjetas: TarjetaEquipo[]; mensaje: string; cancelar: boolean } | { k: 'mochila'; filas: FilaMochila[] } | null>(null)
     const [estados, setEstados] = useState<Record<Lado, Estado | null>>({ p: null, e: null })
 
@@ -37,8 +37,9 @@ export function useCombate(entrenadores: Entrenadores) {
     const resolver = useRef<((v: unknown) => void) | null>(null)
     const escenario = useRef<Escenario | null>(null)
     const jugadores = useRef(entrenadores)
+    const partidaActual = useRef(partida)
 
-    useEffect(() => { jugadores.current = entrenadores })
+    useEffect(() => { jugadores.current = entrenadores; partidaActual.current = partida })
 
     useEffect(() => {
         vivo.current = true
@@ -123,7 +124,8 @@ export function useCombate(entrenadores: Entrenadores) {
         setSeleccion(false)
         setVida({ p: 1, e: 1 })
         try {
-            const eq = { p: crearEquipo(EQUIPO_ALIADO, 'p'), e: crearEquipo(EQUIPO_RIVAL, 'e') }
+            const par = partidaActual.current
+            const eq = { p: crearEquipo(par.equipoAliado, 'p', par.nivel), e: crearEquipo(par.equipoRival, 'e', par.nivel) }
             setActivos({ p: eq.p[0].id, e: eq.e[0].id })
             setPsTexto(`${eq.p[0].hp} / ${eq.p[0].st.hp}`)
             await Promise.all([
@@ -131,7 +133,7 @@ export function useCombate(entrenadores: Entrenadores) {
                 ...eq.e.map(m => cargarSpritePokemon(m.id, 'frente')),
                 esc.cargarRecursos([...eq.p, ...eq.e].flatMap(m => m.mov.map(x => x.fx))),
             ])
-            await jugarCombate(ui, esc, eq, jugadores.current, { p: { ...MOCHILA_ALIADO }, e: { ...MOCHILA_RIVAL } })
+            await jugarCombate(ui, esc, eq, jugadores.current, { p: { ...(par.mochilaAliado ?? MOCHILA_ALIADO) }, e: { ...(par.mochilaRival ?? MOCHILA_RIVAL) } })
         } catch (err) {
             if (err instanceof FaltaRecurso || err instanceof ErrorEquipo) setMensaje(err.message)
             else if (!(err instanceof Cancelado)) console.error(err)
@@ -145,7 +147,7 @@ export function useCombate(entrenadores: Entrenadores) {
     return {
         refs: { escena, efectos, posJugador, posRival, sprJugador, sprRival, hudJugador, hudRival },
         mensaje: msg.t.slice(0, msg.n), mensajeCompleto: msg.t, esperando: msg.esp,
-        menu, seleccion, vida, psTexto, activos, estados, pantalla,
+        menu, seleccion, vida, psTexto, activos, estados, pantalla, nivel: partida.nivel,
         empezar, elegirOpcion,
         saltarTexto: () => { saltar.current = true },
     }

@@ -106,6 +106,7 @@ export interface Etapas { a: number; d: number; x: number; y: number; s: number;
 export interface Pokemon {
     id: number
     n: string
+    nivel: number
     t: Tipo[]
     st: Estadisticas
     hp: number
@@ -136,6 +137,14 @@ export interface Pokemon {
 
 export interface MiembroEquipo { id: number; movs?: string[]; objeto?: string }
 export type Mochila = Record<string, number>
+
+export interface PartidaCombate {
+    equipoAliado: MiembroEquipo[]
+    equipoRival: MiembroEquipo[]
+    nivel: number
+    mochilaAliado?: Mochila
+    mochilaRival?: Mochila
+}
 
 export type Accion = { k: 'm'; m: MovimientoActivo } | { k: 'o'; obj: string; i?: number } | { k: 'c'; i: number }
 

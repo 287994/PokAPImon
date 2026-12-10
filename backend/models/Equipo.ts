@@ -6,6 +6,7 @@ const sequelize=sequelizeConnection.getSequelize();
 interface IEquipo extends Model{
     idEquipo:number;
     idUser:number;
+    nombre:string;
 }
 
 const Equipo=sequelize.define<IEquipo>(
@@ -23,6 +24,11 @@ const Equipo=sequelize.define<IEquipo>(
                 model: 'Users',
                 key: 'idUser',
             }
+        },
+        nombre:{
+            type: DataTypes.STRING,
+            allowNull: false,
+            defaultValue: "Mi equipo",
         },
     },
 );

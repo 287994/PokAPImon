@@ -303,3 +303,71 @@
         grid-template-columns: repeat(3, 1fr);
     }
 }
+
+.tipo-Hielo { background-color: #38bdf8; color: #0f172a; }
+.tipo-Lucha { background-color: #b91c1c; }
+.tipo-Veneno { background-color: #9333ea; }
+.tipo-Tierra { background-color: #a16207; }
+.tipo-Volador { background-color: #818cf8; }
+.tipo-Psíquico { background-color: #ec4899; }
+.tipo-Bicho { background-color: #84cc16; color: #0f172a; }
+.tipo-Roca { background-color: #78716c; }
+.tipo-Fantasma { background-color: #6d28d9; }
+.tipo-Dragón { background-color: #4338ca; }
+.tipo-Siniestro { background-color: #44403c; }
+.tipo-Acero { background-color: #94a3b8; color: #0f172a; }
+.tipo-Hada { background-color: #f9a8d4; color: #0f172a; }
+
+.nombre-equipo { width: 220px; color: #f8fafc; }
+.armar-error { background: #7f1d1d; border: 2px solid #ef4444; border-radius: 8px; padding: 0.6rem 0.9rem; }
+.slot-detalle { font-size: 0.68rem; color: #94a3b8; display: flex; align-items: center; gap: 4px; }
+
+.config-pokemon {
+    background-color: #1e293b;
+    border: 3px solid #f4b942;
+    border-radius: 14px;
+    padding: 1rem;
+    display: flex;
+    flex-direction: column;
+    gap: 0.8rem;
+}
+.config-cabecera { display: flex; align-items: center; gap: 1rem; flex-wrap: wrap; }
+.config-cabecera > div { flex: 1; min-width: 180px; }
+.objeto-actual { display: inline-flex; align-items: center; gap: 6px; }
+
+.movs-elegidos { display: grid; grid-template-columns: repeat(4, 1fr); gap: 0.5rem; }
+.mov-elegido {
+    background: #0f172a; border: 2px solid #38bdf8; border-radius: 8px; padding: 0.55rem;
+    display: flex; flex-direction: column; gap: 4px; align-items: flex-start; color: inherit;
+    font-family: inherit; font-size: 0.8rem; cursor: pointer; min-height: 56px;
+}
+.mov-elegido:hover { border-color: #ef4444; }
+.mov-elegido.vacio { border-style: dashed; border-color: #475569; color: #64748b; cursor: default; justify-content: center; }
+
+.movs-aprendibles {
+    display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 0.45rem;
+    max-height: 280px; overflow-y: auto; padding-right: 4px;
+}
+.mov-aprendible {
+    background: #0f172a; border: 1px solid #334155; border-radius: 6px; padding: 0.45rem;
+    display: flex; flex-direction: column; gap: 3px; align-items: flex-start; color: inherit;
+    font-family: inherit; font-size: 0.75rem; cursor: pointer; text-align: left;
+}
+.mov-aprendible small { color: #94a3b8; }
+.mov-aprendible:hover:not(:disabled) { border-color: #38bdf8; }
+.mov-aprendible.marcado { border-color: #22c55e; background: #052e16; }
+.mov-aprendible:disabled { opacity: 0.4; cursor: not-allowed; }
+
+.panel-objetos { display: flex; flex-direction: column; gap: 0.5rem; background: #0f172a; border-radius: 10px; padding: 0.7rem; }
+.objetos-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); gap: 0.4rem; max-height: 220px; overflow-y: auto; }
+.objeto-card {
+    display: flex; align-items: center; gap: 6px; background: #1e293b; border: 1px solid #334155; border-radius: 6px;
+    padding: 0.3rem 0.5rem; color: inherit; font-family: inherit; font-size: 0.75rem; cursor: pointer; text-align: left;
+}
+.objeto-card:hover { border-color: #38bdf8; }
+.objeto-card.elegido { border-color: #22c55e; background: #052e16; }
+.mas-resultados { grid-column: 1 / -1; justify-self: center; }
+
+@media (max-width: 850px) {
+    .movs-elegidos { grid-template-columns: repeat(2, 1fr); }
+}

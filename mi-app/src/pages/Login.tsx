@@ -1,10 +1,11 @@
 import React, { useState } from 'react';
+import type { Usuario } from '../services/sesion';
 import './Login.css';
 
-const API_URL = "http://localhost:3000/usuarios";
+const API_URL = `${(import.meta.env.VITE_API_URL as string | undefined) ?? 'http://localhost:3000'}/usuarios`;
 
 interface LoginProps {
-    onAuthSuccess: (username: string) => void;
+    onAuthSuccess: (usuario: Usuario) => void;
 }
 
 export const Login: React.FC<LoginProps> = ({ onAuthSuccess }) => {
@@ -39,8 +40,11 @@ export const Login: React.FC<LoginProps> = ({ onAuthSuccess }) => {
                     contrasenia: password,})                
             })
 
+            const cuerpo = await res.json().catch(() => null) as { error?: string; idUser?: number; name?: string } | null;
+
             if(!res.ok){
-                setError("ERROR: algo salió mal en el proceso de sign in")
+                setError(`ERROR: ${cuerpo?.error ?? 'algo salió mal en el proceso de sign in'}`)
+                return;
             }
 
             if(isRegistering){
@@ -51,7 +55,11 @@ export const Login: React.FC<LoginProps> = ({ onAuthSuccess }) => {
                 return;
             }
 
-            onAuthSuccess(username);
+            if (typeof cuerpo?.idUser !== 'number') {
+                setError('ERROR: respuesta inválida del servidor');
+                return;
+            }
+            onAuthSuccess({ idUser: cuerpo.idUser, name: cuerpo.name ?? username });
 
         } catch {
             setError('ERROR: problemas conectando con el servidor');

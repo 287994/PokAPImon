@@ -8,6 +8,7 @@ export class UserRoutes{
         router.get('/:id', userController.getUserByID);
         router.get('/', userController.getMostScored);
         router.post('/', userController.createUser);
+        router.post('/login', userController.login);
         return router;
     }
 }

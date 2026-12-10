@@ -5,12 +5,13 @@ const sequelize=sequelizeConnection.getSequelize();
 
 interface IPokemon extends Model{
     pokemonid:number;
+    especie:number;
     nombre:string;
     mov1:string;
-    mov2:string;
-    mov3:string;
-    mov4:string;
-    object:string;
+    mov2:string | null;
+    mov3:string | null;
+    mov4:string | null;
+    objeto:string | null;
 }
 
 const Pokemon=sequelize.define<IPokemon>(
@@ -20,6 +21,10 @@ const Pokemon=sequelize.define<IPokemon>(
             type: DataTypes.INTEGER,
             primaryKey: true,
             autoIncrement: true,
+        },
+        especie:{
+            type: DataTypes.INTEGER,
+            allowNull: false,
         },
         nombre:{
             type: DataTypes.STRING,
@@ -31,21 +36,21 @@ const Pokemon=sequelize.define<IPokemon>(
         },
         mov2:{
             type: DataTypes.STRING,
-            allowNull: false,
+            allowNull: true,
         },
         mov3:{
             type: DataTypes.STRING,
-            allowNull: false,
+            allowNull: true,
         },
         mov4:{
             type: DataTypes.STRING,
-            allowNull: false,
+            allowNull: true,
         },
-        objects:{
+        objeto:{
             type: DataTypes.STRING,
-            allowNull: false,
-        }
+            allowNull: true,
+        },
     },
 );
 
-export default {Pokemon}
+export default Pokemon
