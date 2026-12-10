@@ -1,3 +1,4 @@
+//Importa axios que es el cliente http para hacer peticiones al backend
 import axios from 'axios';
 
 export const client = axios.create({

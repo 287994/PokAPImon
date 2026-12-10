@@ -1,13 +1,9 @@
 import axios from "axios";
 export interface EquipoGuardado {
     idEquipo: number;
-    Pk1: string;
-    Pk2: string;
-    Pk3: string;
-    Pk4: string;
-    Pk5: string;
-    Pk6: string;
-    idUser: string;
+    idUser: number;
+    nombre: string;
+    pokemones: PokemonEquipo[];
 }
 
 export type PayloadEquipo = Omit<EquipoGuardado, 'idEquipo'>;

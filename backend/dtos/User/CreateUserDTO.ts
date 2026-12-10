@@ -1,7 +1,7 @@
 export class CreateUserDTO{
-    private name: string;
-    // private email: string;
-    private contrasenia:string;
+    //atributos publicos que el controlador pueda leerlos
+    public readonly name: string;
+    public readonly contrasenia: string;
 
     private constructor(name: string,/* email: string,*/ contrasenia: string){
         this.name = name;
@@ -9,6 +9,7 @@ export class CreateUserDTO{
         this.contrasenia = contrasenia;
     }
 
+    //Recibe unknown porque no se conoce el contenido
     public static create(obj: unknown): CreateUserDTO{
         if (!obj) {
             throw new Error('user cannot be empty');
@@ -17,14 +18,16 @@ export class CreateUserDTO{
             throw new Error('user must be an object');
         }
 
+        //Extrae las propiedades
         const { name,/* email,*/ contrasenia } = obj as Record<string, unknown>;
 
         if (!name || typeof name !== 'string' || !name.trim()){
             throw new Error('name is required');
         }
 
+
         if (!contrasenia || typeof contrasenia !== 'string' || !contrasenia.trim()){
-            throw new Error('name is required');
+            throw new Error('contrasenia is required');
         }
 
         // if (
@@ -39,6 +42,7 @@ export class CreateUserDTO{
         //     throw new Error('email is required');
         // }
 
+        //Devuelve el objeto limpio
         return new CreateUserDTO(name.trim(), /*email.trim(),*/ contrasenia.trim());
     }
 }

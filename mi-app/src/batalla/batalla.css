@@ -225,6 +225,7 @@
 .batalla .btn:disabled::before { visibility: hidden; }
 .batalla #menu .btn:nth-child(5):last-child { grid-column: 1 / -1; }
 .batalla #comenzar { width: calc(96 * var(--u)); height: calc(17 * var(--u)); padding-left: calc(8 * var(--u)); }
+.batalla #salir { width: calc(96 * var(--u)); height: calc(14 * var(--u)); padding-left: calc(8 * var(--u)); margin-top: calc(3 * var(--u)); }
 
 .batalla #sonido {
     position: absolute; top: calc(2 * var(--u)); right: calc(2 * var(--u)); z-index: 30;

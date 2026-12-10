@@ -1,11 +1,11 @@
 import { useEffect, useState } from 'react'
 import '../batalla/batalla.css'
 import { useAjuste } from '../batalla/ajuste'
-import { NIVEL } from '../batalla/calculo'
+import { NIVEL_POR_DEFECTO } from '../batalla/calculo'
 import { ENTRENADOR_1, ENTRENADOR_2, EXP_ALIADO } from '../batalla/config'
 import { TIPO_FILA, especieDe } from '../batalla/datos'
 import { IMG, cargarFuente } from '../batalla/recursos'
-import type { Estado, FilaMochila, ItemMenu, TarjetaEquipo, Tipo } from '../batalla/tipos'
+import type { Estado, FilaMochila, ItemMenu, MiembroEquipo, TarjetaEquipo, Tipo } from '../batalla/tipos'
 import { useCombate } from '../batalla/useCombate'
 import { fijarSilencio } from '../batalla/sonido'
 
@@ -63,8 +63,8 @@ function Mensaje({ completo, visible }: { completo: string; visible: string }) {
 } /* En useCombate y en el css veremos como se logra este efectp.*/
 
 /* Renderiza el nivel del Poketomoster. */
-function Nivel() {
-    return <span className="nivel"><i className="etNv" /><Numeros texto={String(NIVEL)} /></span> /* Retorna un <span> que es el nivel del Poketomon, con un icono de nivel y los numeros del nivel. */
+function Nivel({ n }: { n: number }) {
+    return <span className="nivel"><i className="etNv" /><Numeros texto={String(n)} /></span> /* Retorna un <span> que es el nivel del Poketomon, con un icono de nivel y los numeros del nivel. */
 }
 
 function IconoEstado({ estado }: { estado: Estado | null }) {
@@ -141,12 +141,16 @@ export interface PropsBatalla {
     entrenador1?: string /* Si no se pasa el nombre del jugador, se usa el nombre por defecto ENTRENADOR1 lo mismo con el otro. */
     /* UserName del rival.*/
     entrenador2?: string
+    equipoAliado: MiembroEquipo[]
+    equipoRival: MiembroEquipo[]
+    nivel?: number
+    onSalir?: () => void
 }
 
 /* Ya lo mero chido la batalla, esta maiz renderiza toda la batalla.*/
-export default function Batalla({ entrenador1 = ENTRENADOR_1, entrenador2 = ENTRENADOR_2 }: PropsBatalla) { /* Recibe los nombres de los entrenadores, si no se pasan se usan los nombres por defecto ENTRENADOR1 y ENTRENADOR2. */
+export default function Batalla({ entrenador1 = ENTRENADOR_1, entrenador2 = ENTRENADOR_2, equipoAliado, equipoRival, nivel = NIVEL_POR_DEFECTO, onSalir }: PropsBatalla) { /* Recibe los nombres de los entrenadores, si no se pasan se usan los nombres por defecto ENTRENADOR1 y ENTRENADOR2. */
     const jugadores = { p: entrenador1.trim() || ENTRENADOR_1, e: entrenador2.trim() || ENTRENADOR_2 } /* Crea un objeto con los nombres de los jugadores, quitando los espacios al inicio y al final, si quedan vacios se usan los nombres por defecto. */
-    const c = useCombate(jugadores) /* Le pasas los nombres de los jugadores y te devuelve un paquete (c) con todo lo necesario para la pelea: la vida actual, los mensajes que van saliendo, las opciones del menú y las acciones para atacar o avanzar.*/
+    const c = useCombate(jugadores, { equipoAliado, equipoRival, nivel }) /* Le pasas los nombres de los jugadores y te devuelve un paquete (c) con todo lo necesario para la pelea: la vida actual, los mensajes que van saliendo, las opciones del menú y las acciones para atacar o avanzar.*/
     const r = c.refs /* Trae las referencias (en assets) a los elementos HTML que se van a usar en la batalla, como los sprites de los Pokémon, los HUDs (información fija que ves encima de la pantalla del juego) y el panel de mensajes. */
     const [sobre, setSobre] = useState<ItemMenu<unknown> | null>(null) /* Crea un estado (sobre) que guarda el boton del menu sobre el cual esta el mouse, para mostrar la información del movimiento o ataque que se va a usar. Si no hay ninguno, es null. */
 
@@ -176,7 +180,7 @@ export default function Batalla({ entrenador1 = ENTRENADOR_1, entrenador2 = ENTR
                     <div className="hud" id="hudRival" ref={r.hudRival}> {/* Contenedor del HUD (interfaz de usuario) del rival, que tiene el nombre del Pokémon, el nivel y la barra de vida. */}
                         <Ajustado className="nombre" texto={nombreDe(c.activos.e)} /> {/* Muestra el nombre del Pokémon rival, ajustado al tamaño de la pantalla. */}
                         <IconoEstado estado={c.estados.e} />
-                        <Nivel /> {/* Muestra el nivel del Pokémon rival, con un icono y los números del nivel. */}
+                        <Nivel n={c.nivel} /> {/* Muestra el nivel del Pokémon rival, con un icono y los números del nivel. */}
                         <i className="etiquetaPS" /> {/* Muestra la etiqueta de PS (puntos de salud) del Pokémon rival, que es un icono fijo. */}
                         <i className={'vida' + claseBarra(c.vida.e)} style={{ width: `calc(${c.vida.e * 48} * var(--u))` }} /> {/* Muestra la barra de vida del Pokémon rival, que cambia de color según el porcentaje de vida y se ajusta al tamaño de la pantalla. */}
                         {/* la logica tras la barra de vida es que c.vida.e es un numero entre 0 y 1 que representa el porcentaje de vida del rival, y se multiplica por 48 (el ancho en px de la barra) y por var(--u) (la medida base de la pantalla) para que se ajuste a cualquier pantalla sin perder calidad. */}
@@ -186,7 +190,7 @@ export default function Batalla({ entrenador1 = ENTRENADOR_1, entrenador2 = ENTR
                     <div className="hud" id="hudJugador" ref={r.hudJugador}> {/* Contenedor del HUD (interfaz de usuario) del jugador, que tiene el nombre del Pokémon, el nivel, la barra de vida y la barra de experiencia. */}
                         <Ajustado className="nombre" texto={nombreDe(c.activos.p)} /> {/* Muestra el nombre del Pokémon aliado, ajustado al tamaño de la pantalla. */}
                         <IconoEstado estado={c.estados.p} />
-                        <Nivel /> {/* Muestra el nivel del Pokémon aliado, con un icono y los números del nivel. */}
+                        <Nivel n={c.nivel} /> {/* Muestra el nivel del Pokémon aliado, con un icono y los números del nivel. */}
                         <i className="etiquetaPS" /> {/* Muestra la etiqueta de PS (puntos de salud) del Pokémon aliado, que es un icono fijo. */}
                         <i className={'vida' + claseBarra(c.vida.p)} style={{ width: `calc(${c.vida.p * 48} * var(--u))` }} /> {/* Muestra la barra de vida del Pokémon aliado, que cambia de color según el porcentaje de vida y se ajusta al tamaño de la pantalla. */}
                         <Numeros texto={c.psTexto} /> {/* Muestra los números de PS del Pokémon aliado, que se actualizan según la vida actual y la vida máxima. */}
@@ -248,6 +252,11 @@ export default function Batalla({ entrenador1 = ENTRENADOR_1, entrenador2 = ENTR
                                 <button id="comenzar" className="btn v2" onClick={() => void c.empezar()}>
                                     <Ajustado className="etq" texto="Comenzar combate" />
                                 </button>
+                                {onSalir && (
+                                    <button id="salir" type="button" className="btn v1" onClick={onSalir}>
+                                        <Ajustado className="etq" texto="Salir" />
+                                    </button>
+                                )}
                             </div>
                         </div>
                     )}

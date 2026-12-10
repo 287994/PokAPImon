@@ -5,7 +5,7 @@ import {UserRoutes} from "./user.routes.ts";
 export class AppRoutes {
     static get router(): Router {
         const router = Router();
-        router.use("/equipo", equipoRoutes.Router);
+        router.use("/equipos", equipoRoutes.Router);
         router.use("/usuarios", UserRoutes.Router);
         
         return router;

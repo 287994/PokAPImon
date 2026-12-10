@@ -5,7 +5,8 @@ import { claveDeObjeto } from './objetosEquipables'
 import { movimientosPorDefecto } from './pokedex'
 import { modificadorDanio, multEstadObjeto, multVelocidadObjeto } from './objetos'
 
-export const NIVEL = 5
+export const NIVEL_POR_DEFECTO = 50
+export const limitarNivel = (n: number) => Math.max(1, Math.min(100, Math.round(Number.isFinite(n) ? n : NIVEL_POR_DEFECTO)))
 
 export class ErrorEquipo extends Error { }
 
@@ -14,19 +15,19 @@ export const nombre = (m: Pokemon) => (m.lado === 'e' ? m.n + ' rival' : m.n)
 export const efectividad = (t: Tipo, ts: Tipo[]) => ts.reduce((x, d) => x * (VENTAJAS[t]?.[d] ?? 1), 1)
 export const velocidad = (m: Pokemon) => m.st.s * multEtapa(m.et.s) * multVelocidadObjeto(m) * (m.estado === 'paralizar' ? .5 : 1)
 
-export function calcularStats(id: number) {
+export function calcularStats(id: number, nivel: number) {
     const b = especieDe(id).b
-    const f = (x: number, ps = false) => Math.floor((2 * x + 15) * NIVEL / 100) + (ps ? NIVEL + 10 : 5)
+    const f = (x: number, ps = false) => Math.floor((2 * x + 15) * nivel / 100) + (ps ? nivel + 10 : 5)
     return { hp: f(b[0], true), a: f(b[1]), d: f(b[2]), x: f(b[3]), y: f(b[4]), s: f(b[5]) }
 }
 
-export function crearPokemon(id: number, lado: Lado, miembro: Omit<MiembroEquipo, 'id'> = {}): Pokemon {
-    const st = calcularStats(id), e = especieDe(id)
+export function crearPokemon(id: number, lado: Lado, miembro: Omit<MiembroEquipo, 'id'> = {}, nivel: number = NIVEL_POR_DEFECTO): Pokemon {
+    const st = calcularStats(id, nivel), e = especieDe(id)
     const pedidos = (miembro.movs ?? e.mDisponibles ?? movimientosPorDefecto(e)).slice(0, 4)
     const objeto = miembro.objeto === undefined ? undefined : claveDeObjeto(miembro.objeto)
     if (miembro.objeto !== undefined && !objeto) throw new ErrorEquipo(`El objeto "${miembro.objeto}" de ${e.n} no existe en objetosEquipables.ts`)
     return {
-        id, n: e.n, t: e.t, st, hp: st.hp, et: { a: 0, d: 0, x: 0, y: 0, s: 0, p: 0, e: 0 }, lado, obj: objeto, turnos: 0,
+        id, n: e.n, nivel, t: e.t, st, hp: st.hp, et: { a: 0, d: 0, x: 0, y: 0, s: 0, p: 0, e: 0 }, lado, obj: objeto, turnos: 0,
         mov: pedidos.map(texto => {
             const clave = claveDeMovimiento(texto)
             if (!clave) {
@@ -38,7 +39,7 @@ export function crearPokemon(id: number, lado: Lado, miembro: Omit<MiembroEquipo
     }
 }
 
-export const crearEquipo = (miembros: MiembroEquipo[], lado: Lado) => miembros.slice(0, 6).map(m => crearPokemon(m.id, lado, m))
+export const crearEquipo = (miembros: MiembroEquipo[], lado: Lado, nivel: number = NIVEL_POR_DEFECTO) => miembros.slice(0, 6).map(m => crearPokemon(m.id, lado, m, limitarNivel(nivel)))
 
 export interface ContextoDanio { clima?: Clima; reflejo?: boolean; luz?: boolean; velo?: boolean; critEtapa?: number; golpe?: number }
 
@@ -92,7 +93,7 @@ export function danio(a: Pokemon, d: Pokemon, m: Movimiento, ctx: ContextoDanio 
     if (ctx.clima === 'nieve' && k === 'a' && d.t.includes('Hielo')) D *= 1.5
     const A = a.st[k] * multEtapa(ea) * multEstadObjeto(a, k)
     const poder = poderDe(a, d, m, ctx)
-    const base = Math.floor(Math.floor(Math.floor(2 * NIVEL / 5 + 2) * poder * A / D) / 50) + 2
+    const base = Math.floor(Math.floor(Math.floor(2 * a.nivel / 5 + 2) * poder * A / D) / 50) + 2
     const o = modificadorDanio(a, d, m)
     let extra = 1
     if (ctx.clima === 'lluvia') extra *= m.t === 'Agua' ? 1.5 : m.t === 'Fuego' ? .5 : 1

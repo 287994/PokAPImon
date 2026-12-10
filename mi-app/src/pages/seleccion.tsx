@@ -1,10 +1,14 @@
 import React from "react";
 import "./seleccion.css";
+//Exporta variable con los tipos de paginas
 export type OpcionMenu = "crear-sala" | "unirse-sala" | "Batalla" | "ArmarEquipo";
+//Se asignan funciones de respaldo        
 interface MenuSeleccionProps {
   onElegir?: (opcion: OpcionMenu) => void;
   onCerrarSesion?: () => void;
 }
+
+//Arreglo de opciones para los 4 paneles
 const opciones: {
   id: OpcionMenu;
   titulo: string;
@@ -51,6 +55,8 @@ export default function MenuSeleccion({
         <button className="menu__salir" onClick={onCerrarSesion}>
           ← Cerrar sesión
         </button>
+        {//Recorre el arreglo para generar los paneles dinamicamentw con .map
+        }
         {opciones.map((op) => (
           <button
             key={op.id}
