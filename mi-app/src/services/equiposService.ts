@@ -1,11 +1,4 @@
-import type { MiembroEquipo } from '../batalla/tipos';
-
-export interface PokemonEquipo {
-    especie: number;
-    movs: string[];
-    objeto: string | null;
-}
-
+import axios from "axios";
 export interface EquipoGuardado {
     idEquipo: number;
     idUser: number;
@@ -15,35 +8,39 @@ export interface EquipoGuardado {
 
 export type PayloadEquipo = Omit<EquipoGuardado, 'idEquipo'>;
 
-const API_URL = (import.meta.env.VITE_API_URL as string | undefined) ?? 'http://localhost:3000';
+const api = axios.create({baseURL: 'http://localhost:3000/api/equipos'}); 
+// const STORAGE_KEY = 'pokapimon_equipos_local';
 
-async function pedir<T>(ruta: string, opciones?: RequestInit): Promise<T> {
-    let res: Response;
+// function leerLocal(idUser: string): EquipoGuardado[] {
+//     try {
+//         const raw = localStorage.getItem(STORAGE_KEY);
+//         const todos: EquipoGuardado[] = raw ? JSON.parse(raw) : [];
+//         return todos.filter((e) => e.idUser === idUser);
+//     } catch {
+//         return [];
+//     }
+// }
+
+// function guardarLocal(todos: EquipoGuardado[]) {
+//     localStorage.setItem(STORAGE_KEY, JSON.stringify(todos));
+// }
+
+export async function obtenerEquiposUsuario(idUser: string): Promise<EquipoGuardado[]> {
     try {
-        res = await fetch(`${API_URL}${ruta}`, {
-            headers: { 'Content-Type': 'application/json' },
-            ...opciones,
-        });
+        const {data} = await api.get(`/${idUser}`);
+        return data;
     } catch {
-        throw new Error('No se pudo conectar con el servidor');
+        return [];
     }
-    const cuerpo = res.status === 204 ? null : await res.json().catch(() => null);
-    if (!res.ok) {
-        const mensaje = (cuerpo as { error?: string } | null)?.error;
-        throw new Error(mensaje ?? `Error del servidor (${res.status})`);
-    }
-    return cuerpo as T;
 }
 
-export const obtenerEquiposUsuario = (idUser: number) => pedir<EquipoGuardado[]>(`/equipos/usuario/${idUser}`);
+export async function crearEquipo(payload: PayloadEquipo): Promise<EquipoGuardado> {
+        const { data } = await api.post('/',payload)
+        return data
+}
 
-export const crearEquipo = (payload: PayloadEquipo) =>
-    pedir<EquipoGuardado>('/equipos', { method: 'POST', body: JSON.stringify(payload) });
+export async function actualizarEquipo(idEquipo: number, payload: PayloadEquipo): Promise<EquipoGuardado> {
+    const { data } = await api.put(`/${idEquipo}`, payload);
+    return data;
+}
 
-export const actualizarEquipo = (idEquipo: number, payload: PayloadEquipo) =>
-    pedir<EquipoGuardado>(`/equipos/${idEquipo}`, { method: 'PUT', body: JSON.stringify(payload) });
-
-export const eliminarEquipo = (idEquipo: number) => pedir<null>(`/equipos/${idEquipo}`, { method: 'DELETE' });
-
-export const aMiembros = (equipo: EquipoGuardado): MiembroEquipo[] =>
-    equipo.pokemones.map((p) => ({ id: p.especie, movs: p.movs, objeto: p.objeto ?? undefined }));

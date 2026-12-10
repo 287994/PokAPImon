@@ -15,7 +15,7 @@ import { type EquipoGuardado, aMiembros } from './services/equiposService';
 import { type Usuario, borrarSesion, guardarSesion, leerSesion } from './services/sesion';
 
 //Se define vista como las posibles pantallas que puede haber
-type Vista = 'menu' | 'nivel' | 'seleccion-equipo' | 'armar-equipo' | 'preparando' | 'batalla';
+type Vista = 'menu' | 'nivel' | 'SeleccionEquipo' | 'ArmarEquipo' | 'preparando' | 'Batalla';
 
 const App: React.FC = () => {
   // Revisa si hay un usuario guardado en localStorage al abrir la página
@@ -54,8 +54,8 @@ const App: React.FC = () => {
     setModoBatalla(opcion);
     setEquipoAEditar(null);
     //Si se elige crear equipo lo manda a seleccion equipo, si eligio contra ia, primero manda a armar equipo
-    if (opcion === 'crear-equipo' || opcion === 'unirse-sala') {
-      setVista('seleccion-equipo');
+    if (opcion === 'ArmarEquipo' || opcion === 'unirse-sala') {
+      setVista('SeleccionEquipo');
     } else {
       setVista('nivel');
     }
@@ -66,22 +66,22 @@ const App: React.FC = () => {
     setVista('preparando');
     setEquipoRival(await generarEquipoRival());
     setPartida((n) => n + 1);
-    setVista('batalla');
+    setVista('Batalla');
   };
 
   //Renderizado condicional de vista
-  if (vista === 'armar-equipo') {
+  if (vista === 'ArmarEquipo') {
     return (
       <ArmarEquipo
         idUser={user.idUser}
         equipoAEditar={equipoAEditar}
         onGuardado={() => {
           setEquipoAEditar(null);
-          setVista('seleccion-equipo');
+          setVista('SeleccionEquipo');
         }}
         onCancelar={() => {
           setEquipoAEditar(null);
-          setVista('seleccion-equipo');
+          setVista('SeleccionEquipo');
         }}
       />
     );
@@ -94,31 +94,34 @@ const App: React.FC = () => {
         nivelInicial={nivel}
         onContinuar={(n) => {
           setNivel(n);
-          setVista('seleccion-equipo');
+          setVista('SeleccionEquipo');
         }}
         onVolver={() => setVista('menu')}
       />
     );
   }
 
-  if (vista === 'seleccion-equipo') {
-    const esSoloGestion = modoBatalla === 'crear-equipo';
+  if (vista === 'Seleccionquipo') {
+    const esSoloGestion = modoBatalla === 'ArmarEquipo';
     return (
       <SeleccionEquipo
         idUser={user.idUser}
         nombreUsuario={user.name}
         tituloContexto={esSoloGestion ? 'GESTIONAR MIS EQUIPOS' : `ELIGE UN EQUIPO PARA COMBATIR (NV. ${nivel})`}
         permitirCombate={!esSoloGestion}
-        onSeleccionarParaBatalla={(equipo) => void empezarPartida(equipo)}
+        onSeleccionarParaBatalla={(equipo) => {
+          setEquipoElegido(equipo);
+          setVista('Batalla');
+        }}
         onCrearNuevo={() => {
           setEquipoAEditar(null);
-          setVista('armar-equipo');
+          setVista('ArmarEquipo');
         }}
         onEditarEquipo={(equipo) => {
           setEquipoAEditar(equipo);
-          setVista('armar-equipo');
+          setVista('ArmarEquipo');
         }}
-        onVolver={() => setVista('menu')}
+        onVolver={() => setVista('seleccion')}
       />
     );
   }
@@ -127,12 +130,12 @@ const App: React.FC = () => {
     return <div className="cargando-partida">Preparando al rival...</div>;
   }
 
-  if (vista === 'batalla') {
+  if (vista === 'Batalla') {
     return (
       <Batalla
         key={partida}
         entrenador1={user.name}
-        entrenador2={modoBatalla === 'contra-ia' ? 'CPU' : 'Rival'}
+        entrenador2={modoBatalla === 'Batalla' ? 'CPU' : 'Rival'}
         equipoAliado={equipoAliado}
         equipoRival={equipoRival}
         nivel={nivel}
