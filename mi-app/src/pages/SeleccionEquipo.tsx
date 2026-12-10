@@ -4,7 +4,7 @@ import { OBJETOS_EQUIPABLES } from '../batalla/objetosEquipables';
 import { IconoObjeto, IconoPokemon } from '../components/Iconos';
 import {
     type EquipoGuardado,
-    eliminarEquipo,
+    // eliminarEquipo,
     obtenerEquiposUsuario,
 } from '../services/equiposService';
 import './SeleccionEquipo.css';
@@ -55,25 +55,18 @@ export const SeleccionEquipo: React.FC<SeleccionEquipoProps> = ({
     }, [idUser]);
 
     //Elimina el equipo y lo quita del estado en pantalla
-    const handleEliminar = async (idEquipo: number) => {
-        try {
-            await eliminarEquipo(idEquipo);
-            setEquipos((prev) => prev.filter((e) => e.idEquipo !== idEquipo));
-        } catch (e) {
-            setError(e instanceof Error ? e.message : 'No se pudo eliminar el equipo');
-        }
-    };
+    // const handleEliminar = async (idEquipo: number) => {
+    //     try {
+    //         await eliminarEquipo(idEquipo);
+    //         setEquipos((prev) => prev.filter((e) => e.idEquipo !== idEquipo));
+    //     } catch (e) {
+    //         setError(e instanceof Error ? e.message : 'No se pudo eliminar el equipo');
+    //     }
+    // };
 
     //Convierte las 6 columnas de texto plano en un arreglo para poder recorrerlo con map
-    const extraerIds = (eq: EquipoGuardado): number[] => [
-        Number(eq.Pk1),
-        Number(eq.Pk2),
-        Number(eq.Pk3),
-        Number(eq.Pk4),
-        Number(eq.Pk5),
-        Number(eq.Pk6),
-    ];
 
+    
     return (
         <div className="sel-equipo-page">
             <div className="sel-equipo-container">
@@ -165,7 +158,7 @@ export const SeleccionEquipo: React.FC<SeleccionEquipoProps> = ({
                                         </button>
                                         <button
                                             className="btn-retro btn-borrar"
-                                            onClick={() => void handleEliminar(eq.idEquipo)}
+                                            // onClick={() => void handleEliminar(eq.idEquipo)}
                                         >
                                             Eliminar
                                         </button>
@@ -179,3 +172,4 @@ export const SeleccionEquipo: React.FC<SeleccionEquipoProps> = ({
         </div>
     );
 };
+

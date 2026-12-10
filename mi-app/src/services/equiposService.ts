@@ -1,4 +1,11 @@
+import type { MiembroEquipo } from '../batalla/tipos';
 import axios from "axios";
+
+export interface PokemonEquipo {
+    especie: number;
+    movs: string[];
+    objeto: string | null;
+}
 export interface EquipoGuardado {
     idEquipo: number;
     idUser: number;
@@ -25,7 +32,7 @@ const api = axios.create({baseURL: 'http://localhost:3000/api/equipos'});
 //     localStorage.setItem(STORAGE_KEY, JSON.stringify(todos));
 // }
 
-export async function obtenerEquiposUsuario(idUser: string): Promise<EquipoGuardado[]> {
+export async function obtenerEquiposUsuario(idUser: number): Promise<EquipoGuardado[]> {
     try {
         const {data} = await api.get(`/${idUser}`);
         return data;
@@ -43,4 +50,7 @@ export async function actualizarEquipo(idEquipo: number, payload: PayloadEquipo)
     const { data } = await api.put(`/${idEquipo}`, payload);
     return data;
 }
+
+export const aMiembros = (equipo: EquipoGuardado): MiembroEquipo[] =>
+    equipo.pokemones.map((p) => ({ id: p.especie, movs: p.movs, objeto: p.objeto ?? undefined }))
 

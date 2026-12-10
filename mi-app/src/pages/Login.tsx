@@ -49,8 +49,14 @@ export const Login: React.FC<LoginProps> = ({ onAuthSuccess }) => {
             return;
         }
 
+        const userP=await iniciarSesion(username,password);
+
+        if (!userP) {
+            setError('Usuario o contraseña incorrectos');
+            return;
+        }
         //Login exitoso y le pasa el nombre de usuario a main.tsx
-        onAuthSuccess(username);
+        onAuthSuccess(userP);
 
     };
 
@@ -74,7 +80,8 @@ export const Login: React.FC<LoginProps> = ({ onAuthSuccess }) => {
 
                     <form onSubmit={handleSubmit}>
                         <div className="form-group">
-                            {//Conecta la etiqueta con el input de username
+                            {
+                            //Conecta la etiqueta con el input de username
                             }
                             <label htmlFor="username">NOMBRE ENTRENADOR</label>
                             <input

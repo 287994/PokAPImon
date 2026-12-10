@@ -23,11 +23,12 @@ const App: React.FC = () => {
   
   const [user, setUser] = useState<Usuario | null>(() => leerSesion());
   const [vista, setVista] = useState<Vista>('menu');
-  const [modoBatalla, setModoBatalla] = useState<OpcionMenu>('contra-ia'); //Guarda que boton eligio el usuario
+  const [modoBatalla, setModoBatalla] = useState<OpcionMenu>('Batalla'); //Guarda que boton eligio el usuario
   const [nivel, setNivel] = useState(NIVEL_POR_DEFECTO);
   const [equipoAEditar, setEquipoAEditar] = useState<EquipoGuardado | null>(null);   //valida si hay exipos existentes
   const [equipoAliado, setEquipoAliado] = useState<MiembroEquipo[]>([]);
   const [equipoRival, setEquipoRival] = useState<MiembroEquipo[]>([]);
+  const [equipoElegido, setEquipoElegido] = useState<MiembroEquipo[]>([]);
   const [partida, setPartida] = useState(0);
 
   const handleLoginSuccess = (usuario: Usuario) => {
@@ -54,8 +55,8 @@ const App: React.FC = () => {
     setModoBatalla(opcion);
     setEquipoAEditar(null);
     //Si se elige crear equipo lo manda a seleccion equipo, si eligio contra ia, primero manda a armar equipo
-    if (opcion === 'ArmarEquipo' || opcion === 'unirse-sala') {
-      setVista('SeleccionEquipo');
+    if (opcion === 'ArmarEquipo') {
+      setVista('ArmarEquipo');
     } else {
       setVista('nivel');
     }
@@ -101,7 +102,7 @@ const App: React.FC = () => {
     );
   }
 
-  if (vista === 'Seleccionquipo') {
+  if (vista === 'SeleccionEquipo') {
     const esSoloGestion = modoBatalla === 'ArmarEquipo';
     return (
       <SeleccionEquipo
@@ -110,7 +111,7 @@ const App: React.FC = () => {
         tituloContexto={esSoloGestion ? 'GESTIONAR MIS EQUIPOS' : `ELIGE UN EQUIPO PARA COMBATIR (NV. ${nivel})`}
         permitirCombate={!esSoloGestion}
         onSeleccionarParaBatalla={(equipo) => {
-          setEquipoElegido(equipo);
+          setEquipoElegido(equipo.pokemones.map((p,i)=>({...p, id: i, objeto:p.objeto ?? undefined})));
           setVista('Batalla');
         }}
         onCrearNuevo={() => {
@@ -121,7 +122,7 @@ const App: React.FC = () => {
           setEquipoAEditar(equipo);
           setVista('ArmarEquipo');
         }}
-        onVolver={() => setVista('seleccion')}
+        onVolver={() => setVista('menu')}
       />
     );
   }
@@ -155,3 +156,4 @@ ReactDOM.createRoot(contenedor!).render(
     <App />
   </React.StrictMode>
 );
+
