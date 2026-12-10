@@ -1,7 +1,7 @@
 import type { Accion, Clima, Entrenadores, Estado, EstadSubible, Interfaz, ItemMenu, Lado, Mochila, MovimientoActivo, Pantalla, Pokemon, Tipo } from './tipos'
 import { MOVS } from './datos'
 import type { Escenario } from './escenario'
-import { NIVEL, danio, efectividad, movimientoEfectivo, multEtapa, nombre, velocidad } from './calculo'
+import { danio, efectividad, movimientoEfectivo, multEtapa, nombre, velocidad } from './calculo'
 import { dormir } from './utiles'
 import { AUDIO, cargarSpritePokemon, urlIconoObjeto, urlIconoPokemon } from './recursos'
 import { detenerMusica, gritar, iniciarMusica, reproducir } from './sonido'
@@ -198,8 +198,8 @@ export async function jugarCombate(ui: Interfaz, esc: Escenario, equipos: Record
 
     function danioFijo(a: Pokemon, d: Pokemon, m: MovimientoActivo) {
         switch (m.fijo) {
-            case 'nivel': return NIVEL
-            case 'psywave': return Math.max(1, Math.floor(NIVEL * (.5 + Math.random())))
+            case 'nivel': return a.nivel
+            case 'psywave': return Math.max(1, Math.floor(a.nivel * (.5 + Math.random())))
             case 'mitad': return Math.max(1, Math.floor(d.hp / 2))
             case 'igualar': return d.hp > a.hp ? d.hp - a.hp : 0
             case 'x2a': return a.golpeado?.k === 'a' ? a.golpeado.v * 2 : 0
@@ -229,7 +229,7 @@ export async function jugarCombate(ui: Interfaz, esc: Escenario, equipos: Record
             else {
                 await dec(`¡${n} está confuso!`, 400)
                 if (Math.random() < 1 / 3) {
-                    const base = Math.floor(Math.floor(Math.floor(2 * NIVEL / 5 + 2) * 40 * a.st.a * multEtapa(a.et.a) / (a.st.d * multEtapa(a.et.d))) / 50) + 2
+                    const base = Math.floor(Math.floor(Math.floor(2 * a.nivel / 5 + 2) * 40 * a.st.a * multEtapa(a.et.a) / (a.st.d * multEtapa(a.et.d))) / 50) + 2
                     await dec('¡Está tan confuso que se hirió a sí mismo!', 300)
                     await Promise.all([esc.parpadeo(a.lado), vidaA(a, a.hp - Math.max(1, Math.floor(base * (.85 + Math.random() * .15))))])
                     return false
@@ -614,7 +614,7 @@ export async function jugarCombate(ui: Interfaz, esc: Escenario, equipos: Record
         const tarjetas = await Promise.all(equipos.p.map(async (m, i) => {
             const o = m.obj ? OBJETOS_EQUIPABLES[m.obj] : undefined
             return {
-                v: i, n: m.n, nivel: NIVEL, hp: m.hp, max: m.st.hp, estado: m.estado, actual: m === act.p, off: !permitido(m),
+                v: i, n: m.n, nivel: m.nivel, hp: m.hp, max: m.st.hp, estado: m.estado, actual: m === act.p, off: !permitido(m),
                 icono: (await urlIconoPokemon(m.id)) ?? undefined,
                 objeto: o && m.obj ? { n: o.n, icono: (await urlIconoObjeto(m.obj)) ?? undefined } : undefined,
             }

@@ -1,11 +1,12 @@
 import React, { useState } from 'react';
+import type { Usuario } from '../services/sesion';
 import './Login.css';
 //Importa las funciones de comunicacion con el backend
 import { iniciarSesion, registrarUsuario } from '../services/usuariosService';
 
 //Definir interfaz que exige main.tsx
 interface LoginProps {
-    onAuthSuccess: (username: string) => void;
+    onAuthSuccess: (usuario: Usuario) => void;
 }
 
 //Desestructura onAuthSuccess para usarlo sin escribir props.onAuthSuccess

@@ -1,39 +1,43 @@
-// import { StrictMode } from 'react'
-// import { createRoot } from 'react-dom/client'
-// import Batalla from './pages/Batalla'
-
 import React, { useState } from 'react';
 import ReactDOM from 'react-dom/client';
 import { Login } from './pages/Login';
 import './style.css';
 
+import { NIVEL_POR_DEFECTO } from './batalla/calculo';
+import type { MiembroEquipo } from './batalla/tipos';
+import Batalla from './pages/Batalla';
+import { ArmarEquipo } from './pages/ArmarEquipo';
+import { ConfigurarCombate } from './pages/ConfigurarCombate';
 import MenuSeleccion, { type OpcionMenu } from './pages/seleccion';
 import { SeleccionEquipo } from './pages/SeleccionEquipo';
-import { ArmarEquipo } from './pages/ArmarEquipo';
-import type { EquipoGuardado } from './services/equiposService';
+import { generarEquipoRival } from './services/equipoRival';
+import { type EquipoGuardado, aMiembros } from './services/equiposService';
+import { type Usuario, borrarSesion, guardarSesion, leerSesion } from './services/sesion';
 
 //Se define vista como las posibles pantallas que puede haber
-type Vista = 'menu' | 'seleccion-equipo' | 'armar-equipo' | 'batalla';
+type Vista = 'menu' | 'nivel' | 'seleccion-equipo' | 'armar-equipo' | 'preparando' | 'batalla';
 
 const App: React.FC = () => {
   // Revisa si hay un usuario guardado en localStorage al abrir la página
   //se usa la funcion lambda para tener la sesion iniciada incluso recargando la pagina
-  const [user, setUser] = useState<string | null>(() => {
-    return localStorage.getItem('pokapimon_user');
-  });
+  
+  const [user, setUser] = useState<Usuario | null>(() => leerSesion());
   const [vista, setVista] = useState<Vista>('menu');
-  const [modoBatalla, setModoBatalla] = useState<OpcionMenu>('contra-ia');  //Guarda que boton eligio el usuario
-  const [equipoAEditar, setEquipoAEditar] = useState<EquipoGuardado | null>(null);  //valida si hay exipos existentes
-  const [, setEquipoElegido] = useState<EquipoGuardado | null>(null);
+  const [modoBatalla, setModoBatalla] = useState<OpcionMenu>('contra-ia'); //Guarda que boton eligio el usuario
+  const [nivel, setNivel] = useState(NIVEL_POR_DEFECTO);
+  const [equipoAEditar, setEquipoAEditar] = useState<EquipoGuardado | null>(null);   //valida si hay exipos existentes
+  const [equipoAliado, setEquipoAliado] = useState<MiembroEquipo[]>([]);
+  const [equipoRival, setEquipoRival] = useState<MiembroEquipo[]>([]);
+  const [partida, setPartida] = useState(0);
 
-  const handleLoginSuccess = (username: string) => {
-    localStorage.setItem('pokapimon_user', username);
-    setUser(username);
+  const handleLoginSuccess = (usuario: Usuario) => {
+    guardarSesion(usuario);
+    setUser(usuario);
     setVista('menu');
   };
 
   const handleLogout = () => {
-    localStorage.removeItem('pokapimon_user');
+    borrarSesion();
     setUser(null);
   };
 
@@ -50,14 +54,26 @@ const App: React.FC = () => {
     setModoBatalla(opcion);
     setEquipoAEditar(null);
     //Si se elige crear equipo lo manda a seleccion equipo, si eligio contra ia, primero manda a armar equipo
-    setVista(opcion === 'crear-equipo' ? 'armar-equipo' : 'seleccion-equipo');
+    if (opcion === 'crear-equipo' || opcion === 'unirse-sala') {
+      setVista('seleccion-equipo');
+    } else {
+      setVista('nivel');
+    }
+  };
+
+  const empezarPartida = async (equipo: EquipoGuardado) => {
+    setEquipoAliado(aMiembros(equipo));
+    setVista('preparando');
+    setEquipoRival(await generarEquipoRival());
+    setPartida((n) => n + 1);
+    setVista('batalla');
   };
 
   //Renderizado condicional de vista
   if (vista === 'armar-equipo') {
     return (
       <ArmarEquipo
-        idUser={user}
+        idUser={user.idUser}
         equipoAEditar={equipoAEditar}
         onGuardado={() => {
           setEquipoAEditar(null);
@@ -71,21 +87,29 @@ const App: React.FC = () => {
     );
   }
 
+  if (vista === 'nivel') {
+    return (
+      <ConfigurarCombate
+        titulo={modoBatalla === 'crear-sala' ? 'CREAR SALA PVP' : 'COMBATE CONTRA LA IA'}
+        nivelInicial={nivel}
+        onContinuar={(n) => {
+          setNivel(n);
+          setVista('seleccion-equipo');
+        }}
+        onVolver={() => setVista('menu')}
+      />
+    );
+  }
+
   if (vista === 'seleccion-equipo') {
     const esSoloGestion = modoBatalla === 'crear-equipo';
     return (
       <SeleccionEquipo
-        idUser={user}
-        tituloContexto={
-          esSoloGestion
-            ? 'GESTIONAR MIS EQUIPOS'
-            : 'ELIGE UN EQUIPO PARA COMBATIR'
-        }
+        idUser={user.idUser}
+        nombreUsuario={user.name}
+        tituloContexto={esSoloGestion ? 'GESTIONAR MIS EQUIPOS' : `ELIGE UN EQUIPO PARA COMBATIR (NV. ${nivel})`}
         permitirCombate={!esSoloGestion}
-        onSeleccionarParaBatalla={(equipo) => {
-          setEquipoElegido(equipo);
-          setVista('batalla');
-        }}
+        onSeleccionarParaBatalla={(equipo) => void empezarPartida(equipo)}
         onCrearNuevo={() => {
           setEquipoAEditar(null);
           setVista('armar-equipo');
@@ -99,22 +123,25 @@ const App: React.FC = () => {
     );
   }
 
+  if (vista === 'preparando') {
+    return <div className="cargando-partida">Preparando al rival...</div>;
+  }
+
   if (vista === 'batalla') {
     return (
       <Batalla
-        entrenador1={user}
+        key={partida}
+        entrenador1={user.name}
         entrenador2={modoBatalla === 'contra-ia' ? 'CPU' : 'Rival'}
+        equipoAliado={equipoAliado}
+        equipoRival={equipoRival}
+        nivel={nivel}
+        onSalir={() => setVista('menu')}
       />
     );
   }
 
-  // Si ya inició sesión, muestra la pantalla principal
-  return (
-    <MenuSeleccion
-        onElegir={handleElegirMenu}
-        onCerrarSesion={handleLogout}
-    />
-  );
+  return <MenuSeleccion onElegir={handleElegirMenu} onCerrarSesion={handleLogout} />;
 };
 
 const contenedor = document.getElementById('root') || document.getElementById('app');
