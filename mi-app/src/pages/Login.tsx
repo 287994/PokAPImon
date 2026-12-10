@@ -1,18 +1,23 @@
 import React, { useState } from 'react';
 import './Login.css';
+//Importa las funciones de comunicacion con el backend
 import { iniciarSesion, registrarUsuario } from '../services/usuariosService';
 
+//Definir interfaz que exige main.tsx
 interface LoginProps {
     onAuthSuccess: (username: string) => void;
 }
 
+//Desestructura onAuthSuccess para usarlo sin escribir props.onAuthSuccess
 export const Login: React.FC<LoginProps> = ({ onAuthSuccess }) => {
+    //Bandera para alternar el modo de pantalla
     const [isRegistering, setIsRegistering] = useState(false);
     const [username, setUsername] = useState('');
     const [password, setPassword] = useState('');
     const [confirmPassword, setConfirmPassword] = useState('');
     const [error, setError] = useState('');
 
+    //Funcion async al enviar el formulario
     const handleSubmit = async (e: React.FormEvent) => {
         e.preventDefault();
         setError('');
@@ -28,9 +33,7 @@ export const Login: React.FC<LoginProps> = ({ onAuthSuccess }) => {
             return;
         }
 
-        const respuesta = isRegistering
-            ? await registrarUsuario(username, password)
-            : await iniciarSesion(username, password);
+        const respuesta = isRegistering ? await registrarUsuario(username, password) : await iniciarSesion(username, password);
 
         if (respuesta === null) {
             setError("ERROR: algo salió mal en el proceso de sign in");
@@ -45,11 +48,13 @@ export const Login: React.FC<LoginProps> = ({ onAuthSuccess }) => {
             return;
         }
 
+        //Login exitoso y le pasa el nombre de usuario a main.tsx
         onAuthSuccess(username);
 
     };
 
     return (
+        //Contenedor para centrar la pokedex, añadir la carcasa y botones
         <div className="login-wrapper">
             <div className="pokedex-body">
                 <div className="pokedex-header">
@@ -61,11 +66,15 @@ export const Login: React.FC<LoginProps> = ({ onAuthSuccess }) => {
                     </div>
                 </div>
 
+                {//Pantalla oscura
+                }
                 <div className="pokedex-screen">
                     <h2>{isRegistering ? 'NUEVO ENTRENADOR' : 'INICIAR SESIÓN'}</h2>
 
                     <form onSubmit={handleSubmit}>
                         <div className="form-group">
+                            {//Conecta la etiqueta con el input de username
+                            }
                             <label htmlFor="username">NOMBRE ENTRENADOR</label>
                             <input
                                 id="username"
@@ -108,7 +117,8 @@ export const Login: React.FC<LoginProps> = ({ onAuthSuccess }) => {
                     </form>
                 </div>
 
-                {/* Botón inferior de la carcasa */}
+                {//Boton inferior de la carcasa
+                }
                 <button
                     type="button"
                     className="btn-toggle"
@@ -117,9 +127,7 @@ export const Login: React.FC<LoginProps> = ({ onAuthSuccess }) => {
                         setError('');
                     }}
                 >
-                    {isRegistering
-                        ? 'VOLVER A INICIAR SESIÓN'
-                        : 'REGISTRAR NUEVO ENTRENADOR'}
+                    {isRegistering ? 'VOLVER A INICIAR SESIÓN' : 'REGISTRAR NUEVO ENTRENADOR'}
                 </button>
             </div>
         </div>

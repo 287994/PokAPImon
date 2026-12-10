@@ -11,7 +11,7 @@ export interface EquipoGuardado {
 
 export type PayloadEquipo = Omit<EquipoGuardado, 'idEquipo'>;
 
-const API_URL = 'http://localhost:3000/api/equipos'; // Ajusta el puerto/ruta de tu backend
+const API_URL = 'http://localhost:3000/api/equipos'; // Ajusta el puerto de backend
 const STORAGE_KEY = 'pokapimon_equipos_local';
 
 function leerLocal(idUser: string): EquipoGuardado[] {

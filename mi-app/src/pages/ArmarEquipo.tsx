@@ -2,6 +2,7 @@ import React, { useMemo, useState } from 'react';
 import { MOVS, POKEDEX, especieDe } from '../batalla/datos';
 import type { Tipo } from '../batalla/tipos';
 import { SpritePokemon } from '../components/SpritePokemon';
+//Importa los tipos y funciones para crear o editar el equipo
 import {
     type EquipoGuardado,
     type PayloadEquipo,
@@ -17,6 +18,7 @@ interface ArmarEquipoProps {
     onCancelar: () => void;
 }
 
+//Opciones para los botones de filtros
 const TIPOS_DISPONIBLES: ('Todos' | Tipo)[] = [
     'Todos',
     'Normal',
@@ -26,6 +28,7 @@ const TIPOS_DISPONIBLES: ('Todos' | Tipo)[] = [
     'Eléctrico',
 ];
 
+//Etiquetas ordenadas de los stats
 const ETIQUETAS_STATS = ['PS', 'ATQ', 'DEF', 'AT.ESP', 'DF.ESP', 'VEL'];
 
 export const ArmarEquipo: React.FC<ArmarEquipoProps> = ({
@@ -34,6 +37,7 @@ export const ArmarEquipo: React.FC<ArmarEquipoProps> = ({
     onGuardado,
     onCancelar,
 }) => {
+    //Transforma el objeto pokedex en un arreglo iterable
     const listaPokedex = useMemo(
         () =>
             Object.entries(POKEDEX).map(([idStr, especie]) => ({
@@ -43,6 +47,7 @@ export const ArmarEquipo: React.FC<ArmarEquipoProps> = ({
         []
     );
 
+    //Arreglo de 6 que representa el equipo armandose
     const [slots, setSlots] = useState<(number | null)[]>(() => {
         if (equipoAEditar) {
             return [
@@ -57,14 +62,18 @@ export const ArmarEquipo: React.FC<ArmarEquipoProps> = ({
         return [null, null, null, null, null, null];
     });
 
+    //Indice 0 a 5 del espacio seleccionado actualmente en la bandeja superior
     const [slotActivo, setSlotActivo] = useState<number>(0);
+    //Texto de la barra de busqueda
     const [busqueda, setBusqueda] = useState('');
+    //Tipo seleccionado para filtrar
     const [filtroTipo, setFiltroTipo] = useState<'Todos' | Tipo>('Todos');
-    const [inspeccionadoId, setInspeccionadoId] = useState<number>(
-        listaPokedex[0]?.id ?? 4
-    );
+    //Id del pokemon previsualizado
+    const [inspeccionadoId, setInspeccionadoId] = useState<number>(listaPokedex[0]?.id ?? 4);
+    //Bloquea el boton de gyardar
     const [guardando, setGuardando] = useState(false);
 
+    //Filtra la pokedex en tiempo real considerando los filtros elegidos
     const pokedexFiltrada = useMemo(() => {
         return listaPokedex.filter(({ id, especie }) => {
             const coincideTexto =
@@ -76,10 +85,13 @@ export const ArmarEquipo: React.FC<ArmarEquipoProps> = ({
         });
     }, [listaPokedex, busqueda, filtroTipo]);
 
+    //Coloca un pokemon en uno de los slots disponibles
     const asignarPokemonASlot = (pokeId: number) => {
-        setInspeccionadoId(pokeId);
+        setInspeccionadoId(pokeId); //Actualiza el panel
         setSlots((prev) => {
-            const copia = [...prev];
+            const copia = [...prev];  //Copia el arreglo
+            //Decide en que lugar colocarlo dependiendo de si esta vacio, o si el siguiente
+            //o si esta lleno lo sobreescribe
             const indiceDestino =
                 copia[slotActivo] === null
                     ? slotActivo
@@ -88,6 +100,7 @@ export const ArmarEquipo: React.FC<ArmarEquipoProps> = ({
                         : slotActivo;
 
             copia[indiceDestino] = pokeId;
+            //Mueve el cursor azul al espacio vacio
             const siguienteVacio = copia.findIndex((s) => s === null);
             if (siguienteVacio !== -1) {
                 setSlotActivo(siguienteVacio);
@@ -96,6 +109,7 @@ export const ArmarEquipo: React.FC<ArmarEquipoProps> = ({
         });
     };
 
+    //Vacia el slot al presionar la x
     const limpiarSlot = (index: number, e: React.MouseEvent) => {
         e.stopPropagation();
         setSlots((prev) => {
@@ -106,8 +120,10 @@ export const ArmarEquipo: React.FC<ArmarEquipoProps> = ({
         setSlotActivo(index);
     };
 
+    //Verifica que los slots esten ocupados
     const equipoCompleto = slots.every((s): s is number => s !== null);
 
+    //Construye el objeto payloadequipo
     const handleGuardar = async () => {
         if (!equipoCompleto) return;
         setGuardando(true);
@@ -132,6 +148,7 @@ export const ArmarEquipo: React.FC<ArmarEquipoProps> = ({
         onGuardado();
     };
 
+    //Obtiene los datos del pokemon inspeccionado
     const especieInspeccionada = especieDe(inspeccionadoId);
 
     return (
@@ -139,14 +156,14 @@ export const ArmarEquipo: React.FC<ArmarEquipoProps> = ({
             <div className="armar-container">
                 <header className="armar-topbar">
                     <h1>
-                        {equipoAEditar
-                            ? `EDITANDO EQUIPO #${equipoAEditar.idEquipo}`
-                            : 'ARMAR NUEVO EQUIPO'}
+                        {equipoAEditar ? `EDITANDO EQUIPO #${equipoAEditar.idEquipo}` : 'ARMAR NUEVO EQUIPO'}
                     </h1>
                     <div style={{ display: 'flex', gap: '0.75rem' }}>
                         <button className="btn-retro btn-secundario" onClick={onCancelar}>
                             Cancelar
                         </button>
+                        {/*Boton deshabilitado hasta completar los 6 slots */
+                        }
                         <button
                             className="btn-retro btn-guardar-equipo"
                             disabled={!equipoCompleto || guardando}
@@ -160,7 +177,8 @@ export const ArmarEquipo: React.FC<ArmarEquipoProps> = ({
                         </button>
                     </div>
                 </header>
-
+                {/*Seccion de los 6 slots para los pokemon */
+                }
                 <section className="slots-bandeja" aria-label="Espacios del equipo">
                     {slots.map((pokeId, idx) => (
                         <div
@@ -171,7 +189,8 @@ export const ArmarEquipo: React.FC<ArmarEquipoProps> = ({
                             <span className="slot-numero">
                                 Pk{idx + 1} {idx === 0 ? '(Líder)' : ''}
                             </span>
-
+                            {/*Si el slot tiene algun pokemon muestra la x, el sprite y nombre*/
+                            }
                             {pokeId !== null ? (
                                 <>
                                     <button
@@ -193,7 +212,9 @@ export const ArmarEquipo: React.FC<ArmarEquipoProps> = ({
                         </div>
                     ))}
                 </section>
-
+                
+                {/*Pokedex en la parte de la izquierda y stats del pokemon seleccionado en la derecha */
+                }
                 <div className="armar-workspace">
                     <section className="pokedex-panel">
                         <div className="filtros-bar">
@@ -219,6 +240,7 @@ export const ArmarEquipo: React.FC<ArmarEquipoProps> = ({
                             </div>
                         </div>
 
+                        {/*Pokedex filtrada, al pasar el mouse inspecciona para mostrar los datos y click selecciona */}
                         <div className="pokedex-grid">
                             {pokedexFiltrada.map(({ id, especie }) => (
                                 <button
@@ -244,6 +266,8 @@ export const ArmarEquipo: React.FC<ArmarEquipoProps> = ({
                         </div>
                     </section>
 
+                    {/*Panel lateral con los datos del pokemon*/
+                    }
                     <aside className="inspector-panel">
                         <div className="inspector-header">
                             <SpritePokemon id={inspeccionadoId} size={84} />
@@ -260,6 +284,8 @@ export const ArmarEquipo: React.FC<ArmarEquipoProps> = ({
                             </div>
                         </div>
 
+                        {/*Dibuja las barras de las 6 stats y toma 130 como referencia */
+                        }
                         <h3 style={{ fontSize: '0.85rem', color: '#94a3b8' }}>
                             ESTADÍSTICAS BASE
                         </h3>
@@ -278,6 +304,8 @@ export const ArmarEquipo: React.FC<ArmarEquipoProps> = ({
                             ))}
                         </div>
 
+                        {/*Busca cada clave de los movimientos */
+                        }
                         <h3 style={{ fontSize: '0.85rem', color: '#94a3b8' }}>
                             MOVIMIENTOS
                         </h3>
@@ -299,6 +327,8 @@ export const ArmarEquipo: React.FC<ArmarEquipoProps> = ({
                             })}
                         </div>
 
+                        {/*Boton para agregar el pokemon inspeccionado en el espacio vacio */
+                        }
                         <button
                             type="button"
                             className="btn-agregar-slot"

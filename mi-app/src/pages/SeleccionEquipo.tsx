@@ -8,6 +8,7 @@ import {
 } from '../services/equiposService';
 import './SeleccionEquipo.css';
 
+//Define los datos y callbacks que debe recibir desde main
 interface SeleccionEquipoProps {
     idUser: string;
     tituloContexto?: string;
@@ -18,6 +19,7 @@ interface SeleccionEquipoProps {
     onVolver: () => void;
 }
 
+//Desestructura y asigna valores predeterminados
 export const SeleccionEquipo: React.FC<SeleccionEquipoProps> = ({
     idUser,
     tituloContexto = 'TUS EQUIPOS GUARDADOS',
@@ -27,9 +29,11 @@ export const SeleccionEquipo: React.FC<SeleccionEquipoProps> = ({
     onEditarEquipo,
     onVolver,
 }) => {
+    //Almacena la lista de equipos
     const [equipos, setEquipos] = useState<EquipoGuardado[]>([]);
     const [cargando, setCargando] = useState(true);
 
+    //Funcion asincrona para consultar los equipos del usuario
     const cargar = async () => {
         setCargando(true);
         const lista = await obtenerEquiposUsuario(idUser);
@@ -37,15 +41,18 @@ export const SeleccionEquipo: React.FC<SeleccionEquipoProps> = ({
         setCargando(false);
     };
 
+    //Seejecuta automaticamente cada vez que cambie idUser
     useEffect(() => {
         void cargar();
     }, [idUser]);
 
+    //Elimina el equipo y lo quita del estado en pantalla
     const handleEliminar = async (idEquipo: number) => {
         await eliminarEquipo(idEquipo);
         setEquipos((prev) => prev.filter((e) => e.idEquipo !== idEquipo));
     };
 
+    //Convierte las 6 columnas de texto plano en un arreglo para poder recorrerlo con map
     const extraerIds = (eq: EquipoGuardado): number[] => [
         Number(eq.Pk1),
         Number(eq.Pk2),
@@ -72,7 +79,8 @@ export const SeleccionEquipo: React.FC<SeleccionEquipoProps> = ({
                         </button>
                     </div>
                 </header>
-
+                {/*Ternarip para controlar los tres estados de la vista, cargando, si ya cargó o si no hay equipos*/
+                }
                 {cargando ? (
                     <div className="estado-vacio">Cargando equipos de la PC...</div>
                 ) : equipos.length === 0 ? (
@@ -85,6 +93,8 @@ export const SeleccionEquipo: React.FC<SeleccionEquipoProps> = ({
                     </div>
                 ) : (
                     <div className="equipos-grid">
+                        {/*Recorre cada equipo usando un inde */
+                        }
                         {equipos.map((eq, index) => {
                             const ids = extraerIds(eq);
                             return (
@@ -93,7 +103,7 @@ export const SeleccionEquipo: React.FC<SeleccionEquipoProps> = ({
                                         <span className="equipo-titulo">EQUIPO #{index + 1}</span>
                                         <small style={{ color: '#94a3b8' }}>ID: {eq.idEquipo}</small>
                                     </div>
-
+                                    {/*Dibuja el preview de los 6 pokemones*/}
                                     <div className="equipo-slots-preview">
                                         {ids.map((pokeId, slotIdx) => (
                                             <div key={slotIdx} className="equipo-mini-slot">
@@ -103,7 +113,8 @@ export const SeleccionEquipo: React.FC<SeleccionEquipoProps> = ({
                                             </div>
                                         ))}
                                     </div>
-
+                                    {/*Botones al inferior de cada equipo*/
+                                    }
                                     <div className="equipo-card-footer">
                                         {permitirCombate && (
                                             <button
