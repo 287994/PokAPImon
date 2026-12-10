@@ -1,6 +1,6 @@
 // import { StrictMode } from 'react'
 // import { createRoot } from 'react-dom/client'
-// import Batalla from './pages/Batalla'
+import Batalla from './pages/Batalla'
 
 import React, { useState } from 'react';
 import ReactDOM from 'react-dom/client';
@@ -12,22 +12,22 @@ import { SeleccionEquipo } from './pages/SeleccionEquipo';
 import { ArmarEquipo } from './pages/ArmarEquipo';
 import type { EquipoGuardado } from './services/equiposService';
 
-type Vista = 'menu' | 'seleccion-equipo' | 'armar-equipo' | 'batalla';
+type Vista = 'seleccion' | 'SeleccionEquipo' | 'ArmarEquipo' | 'Batalla';
 
 const App: React.FC = () => {
   // Revisa si hay un usuario guardado en localStorage al abrir la página
   const [user, setUser] = useState<string | null>(() => {
     return localStorage.getItem('pokapimon_user');
   });
-  const [vista, setVista] = useState<Vista>('menu');
-  const [modoBatalla, setModoBatalla] = useState<OpcionMenu>('contra-ia');
+  const [vista, setVista] = useState<Vista>('seleccion');
+  const [modoBatalla, setModoBatalla] = useState<OpcionMenu>('Batalla');
   const [equipoAEditar, setEquipoAEditar] = useState<EquipoGuardado | null>(null);
   const [, setEquipoElegido] = useState<EquipoGuardado | null>(null);
 
   const handleLoginSuccess = (username: string) => {
     localStorage.setItem('pokapimon_user', username);
     setUser(username);
-    setVista('menu');
+    setVista('seleccion');
   };
 
   const handleLogout = () => {
@@ -46,28 +46,33 @@ const App: React.FC = () => {
     }
     setModoBatalla(opcion);
     setEquipoAEditar(null);
-    setVista(opcion === 'crear-equipo' ? 'armar-equipo' : 'seleccion-equipo');
+    if(opcion==='Batalla'){
+        setVista('Batalla');
+    }
+    if(opcion==='ArmarEquipo'){
+      setVista('ArmarEquipo');
+    }
   };
 
-  if (vista === 'armar-equipo') {
+  if (vista === 'ArmarEquipo') {
     return (
       <ArmarEquipo
         idUser={user}
         equipoAEditar={equipoAEditar}
         onGuardado={() => {
           setEquipoAEditar(null);
-          setVista('seleccion-equipo');
+          setVista('SeleccionEquipo');
         }}
         onCancelar={() => {
           setEquipoAEditar(null);
-          setVista('seleccion-equipo');
+          setVista('SeleccionEquipo');
         }}
       />
     );
   }
 
-  if (vista === 'seleccion-equipo') {
-    const esSoloGestion = modoBatalla === 'crear-equipo';
+  if (vista === 'SeleccionEquipo') {
+    const esSoloGestion = modoBatalla === 'ArmarEquipo';
     return (
       <SeleccionEquipo
         idUser={user}
@@ -79,26 +84,26 @@ const App: React.FC = () => {
         permitirCombate={!esSoloGestion}
         onSeleccionarParaBatalla={(equipo) => {
           setEquipoElegido(equipo);
-          setVista('batalla');
+          setVista('Batalla');
         }}
         onCrearNuevo={() => {
           setEquipoAEditar(null);
-          setVista('armar-equipo');
+          setVista('ArmarEquipo');
         }}
         onEditarEquipo={(equipo) => {
           setEquipoAEditar(equipo);
-          setVista('armar-equipo');
+          setVista('ArmarEquipo');
         }}
-        onVolver={() => setVista('menu')}
+        onVolver={() => setVista('seleccion')}
       />
     );
   }
 
-  if (vista === 'batalla') {
+  if (vista === 'Batalla') {
     return (
       <Batalla
         entrenador1={user}
-        entrenador2={modoBatalla === 'contra-ia' ? 'CPU' : 'Rival'}
+        entrenador2={modoBatalla === 'Batalla' ? 'CPU' : 'Rival'}
       />
     );
   }

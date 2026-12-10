@@ -1,6 +1,6 @@
 import React from "react";
 import "./seleccion.css";
-export type OpcionMenu = "crear-sala" | "unirse-sala" | "contra-ia" | "crear-equipo";
+export type OpcionMenu = "crear-sala" | "unirse-sala" | "Batalla" | "ArmarEquipo";
 interface MenuSeleccionProps {
   onElegir?: (opcion: OpcionMenu) => void;
   onCerrarSesion?: () => void;
@@ -27,14 +27,14 @@ const opciones: {
     texto: "#ffffff",
   },
   {
-    id: "contra-ia",
+    id: "Batalla",
     titulo: "Luchar contra la IA",
     descripcion: "Practica contra la máquina",
     fondo: "#1f7a6f",
     texto: "#ffffff",
   },
   {
-    id: "crear-equipo",
+    id: "ArmarEquipo",
     titulo: "Crear equipo",
     descripcion: "Arma tu equipo de Pokémon",
     fondo: "#f4b942",

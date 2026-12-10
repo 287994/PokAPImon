@@ -1040,6 +1040,7 @@ export const POKEDEX: Record<number, Especie> = Object.fromEntries(
             n: cabecera.slice(corte + 1),
             t: [...tiposAnteriores],
             b: stats.trim().split(' ').map(Number) as EstadBase,
+            m: ['tackle', 'scratch', 'growl', 'tail-whip'],
         }
         return [id, especie]
     }),
@@ -1061,6 +1062,6 @@ export function movimientosPorDefecto(e: Especie): string[] {
     return [...new Set(lista)].slice(0, 4)
 }
 
-const ESPECIE_BASE: Especie = { n: '', t: ['Normal'], b: [50, 50, 50, 50, 50, 50], mDisponibles: ['tackle', 'scratch', 'growl', 'tail-whip'] }
+const ESPECIE_BASE: Especie = { n: '', t: ['Normal'], b: [50, 50, 50, 50, 50, 50], m: ['tackle', 'scratch', 'growl', 'tail-whip'] }
 
 export const especieDe = (id: number): Especie => POKEDEX[id] ?? { ...ESPECIE_BASE, n: `#${id}` }

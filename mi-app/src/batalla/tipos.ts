@@ -97,7 +97,7 @@ export interface Especie {
     n: string
     t: Tipo[]
     b: EstadBase
-    mDisponibles?: string[]
+    m: string[]
 }
 
 export interface Estadisticas { hp: number; a: number; d: number; x: number; y: number; s: number }
