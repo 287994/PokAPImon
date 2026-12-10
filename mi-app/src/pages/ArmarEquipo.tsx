@@ -1,7 +1,7 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { MOVS, POKEDEX, especieDe } from '../batalla/datos';
 import { OBJETOS_EQUIPABLES } from '../batalla/objetosEquipables';
-import type { Tipo } from '../batalla/tipos';
+import type { Pokemon, Tipo } from '../batalla/tipos';
 import { IconoObjeto, IconoPokemon } from '../components/Iconos';
 import { SpritePokemon } from '../components/spritePokemon';
 //Importa los tipos y funciones para crear o editar el equipo
@@ -117,7 +117,7 @@ export const ArmarEquipo: React.FC<ArmarEquipoProps> = ({ idUser, equipoAEditar 
     };
 
     //Verifica que los slots esten ocupados
-    const equipoCompleto = slots.every((s): s is number => s !== null);
+    const equipoCompleto = slots.every((s): s is PokemonEquipo => s !== null);
     const alternarMovimiento = (clave: string) => {
         if (!pokemonActivo) return;
         modificarSlot(slotActivo, (p) => {
@@ -212,10 +212,10 @@ export const ArmarEquipo: React.FC<ArmarEquipoProps> = ({ idUser, equipoAEditar 
                             </span>
                             {/*Si el slot tiene algun pokemon muestra la x, el sprite y nombre*/
                             }
-                            {pokeId !== null ? (
+                            {poke !== null ? (
                                 <>
                                     <button type="button" className="slot-quitar" title="Quitar Pokémon" onClick={(e) => limpiarSlot(idx, e)}>
-                                        ×
+                                        x
                                     </button>
                                     <SpritePokemon id={poke.especie} size={64} />
                                     <span className="slot-nombre">{especieDe(poke.especie).n}</span>
@@ -469,3 +469,4 @@ export const ArmarEquipo: React.FC<ArmarEquipoProps> = ({ idUser, equipoAEditar 
         </div>
     );
 };
+

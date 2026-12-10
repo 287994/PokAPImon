@@ -1,4 +1,7 @@
 import { client } from '../conf/axios';
+import axios from 'axios';
+
+const api = axios.create({baseURL: 'http://localhost:3000/users'}); 
 
 export const registrarUsuario = async (name: string, contrasenia: string) => {
     try {

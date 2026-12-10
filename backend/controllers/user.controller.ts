@@ -52,9 +52,15 @@ export class UserController{
 
             const user = await User.findOne({ where: {name} });
 
+            if (!user) return res.status(401).json({error: "usuario incorrectos"});
+            
             const passwordValida = await bcrypt.compare(contrasenia, user.contrasenia);
+            
+            if(!passwordValida) return res.status(401).json({message: "contrasenia incorrecta"});
+
+            
+
           
-            if (!user|| !passwordValida) return res.status(401).json({error: "usuario incorrectos"});
 
             //Compara la contraseña escrita con el hash guardado ('user.contrasenia').
             //bcrypt extrae el salt del hash almacenado y encripta la entrada con ese mismo salt
@@ -66,10 +72,6 @@ export class UserController{
         } catch (error) {
             console.error(error);
             return res.status(500).json({error:"internal server error"});
-        }
-    }
-}
-            return res.status(500).json({message:"internal server error"});
         }
     }
 
