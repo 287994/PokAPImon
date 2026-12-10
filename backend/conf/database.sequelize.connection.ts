@@ -23,7 +23,7 @@ export class SequelizeConnection{
 
   public async connect(): Promise<void> {
     await this.sequelize.authenticate();
-    await this.sequelize.sync();
+    await this.sequelize.sync({ alter: ENVIRONMENT === 'DEVELOPMENT' });
   
   }
 

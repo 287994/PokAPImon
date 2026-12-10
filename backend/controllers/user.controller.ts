@@ -3,7 +3,7 @@ import bcrypt from 'bcryptjs';  //libreria para generar y verificar hashes
 import {User} from "../models";
 import { CreateUserDTO } from "../dtos/User/CreateUserDTO";
 import { ResponseUserDTO } from "../dtos/User/ResponseUserDTO";
-import { UpdateUserDTO } from "../dtos/User/UpdateUserDTO";
+import { hashPassword, verifyPassword } from "../services/password";
 
 export class UserController{
     
@@ -45,32 +45,30 @@ export class UserController{
 
     public async login(req:Request,res:Response){
         try {
-            //Extrae el usuario en texto plano
             const { name, contrasenia } = req.body;
-
-            if (!name || !contrasenia) {
-                return res.status(400).json({ message: "faltan credenciales" });
+            if (typeof name !== "string" || typeof contrasenia !== "string" || !name.trim() || !contrasenia) {
+                return res.status(400).json({error: "usuario y contraseña son obligatorios"});
             }
 
-            //Busca el usuario unicamente por nombre
-            const user = await User.findOne({ where: { name } });
+            const user = await User.findOne({ where: {name} });
 
-            if(!user){
-                return res.status(401).json({ message: "credenciales invalidas" });
-            }
+            const passwordValida = await bcrypt.compare(contrasenia, user.contrasenia);
+          
+            if (!user|| !passwordValida) return res.status(401).json({error: "usuario incorrectos"});
 
             //Compara la contraseña escrita con el hash guardado ('user.contrasenia').
             //bcrypt extrae el salt del hash almacenado y encripta la entrada con ese mismo salt
             //y devuelve true si ambos resultados coinciden
-            const passwordValida = await bcrypt.compare(contrasenia, user.contrasenia);
 
-            if (!passwordValida) {
-                return res.status(401).json({ message: "credenciales invalidas" });
-            }
 
             //Si es valido devuelve los datos publicos del usuario
             return res.status(200).json({ idUser: user.idUser, name: user.name });
         } catch (error) {
+            console.error(error);
+            return res.status(500).json({error:"internal server error"});
+        }
+    }
+}
             return res.status(500).json({message:"internal server error"});
         }
     }

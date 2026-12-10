@@ -1,86 +1,49 @@
+import type { MiembroEquipo } from '../batalla/tipos';
+
+export interface PokemonEquipo {
+    especie: number;
+    movs: string[];
+    objeto: string | null;
+}
+
 export interface EquipoGuardado {
     idEquipo: number;
-    Pk1: string;
-    Pk2: string;
-    Pk3: string;
-    Pk4: string;
-    Pk5: string;
-    Pk6: string;
-    idUser: string;
+    idUser: number;
+    nombre: string;
+    pokemones: PokemonEquipo[];
 }
 
 export type PayloadEquipo = Omit<EquipoGuardado, 'idEquipo'>;
 
-const API_URL = 'http://localhost:3000/api/equipos'; // Ajusta el puerto/ruta de tu backend
-const STORAGE_KEY = 'pokapimon_equipos_local';
+const API_URL = (import.meta.env.VITE_API_URL as string | undefined) ?? 'http://localhost:3000';
 
-function leerLocal(idUser: string): EquipoGuardado[] {
+async function pedir<T>(ruta: string, opciones?: RequestInit): Promise<T> {
+    let res: Response;
     try {
-        const raw = localStorage.getItem(STORAGE_KEY);
-        const todos: EquipoGuardado[] = raw ? JSON.parse(raw) : [];
-        return todos.filter((e) => e.idUser === idUser);
-    } catch {
-        return [];
-    }
-}
-
-function guardarLocal(todos: EquipoGuardado[]) {
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(todos));
-}
-
-export async function obtenerEquiposUsuario(idUser: string): Promise<EquipoGuardado[]> {
-    try {
-        const res = await fetch(`${API_URL}/${encodeURIComponent(idUser)}`);
-        if (!res.ok) throw new Error('Backend no disponible');
-        return await res.json();
-    } catch {
-        return leerLocal(idUser);
-    }
-}
-
-export async function crearEquipo(payload: PayloadEquipo): Promise<EquipoGuardado> {
-    try {
-        const res = await fetch(API_URL, {
-            method: 'POST',
+        res = await fetch(`${API_URL}${ruta}`, {
             headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify(payload),
+            ...opciones,
         });
-        if (!res.ok) throw new Error('Error al crear equipo');
-        return await res.json();
     } catch {
-        const raw = localStorage.getItem(STORAGE_KEY);
-        const todos: EquipoGuardado[] = raw ? JSON.parse(raw) : [];
-        const nuevo: EquipoGuardado = { ...payload, idEquipo: Date.now() };
-        guardarLocal([...todos, nuevo]);
-        return nuevo;
+        throw new Error('No se pudo conectar con el servidor');
     }
+    const cuerpo = res.status === 204 ? null : await res.json().catch(() => null);
+    if (!res.ok) {
+        const mensaje = (cuerpo as { error?: string } | null)?.error;
+        throw new Error(mensaje ?? `Error del servidor (${res.status})`);
+    }
+    return cuerpo as T;
 }
 
-export async function actualizarEquipo(idEquipo: number, payload: PayloadEquipo): Promise<EquipoGuardado> {
-    try {
-        const res = await fetch(`${API_URL}/${idEquipo}`, {
-            method: 'PUT',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify(payload),
-        });
-        if (!res.ok) throw new Error('Error al actualizar equipo');
-        return await res.json();
-    } catch {
-        const raw = localStorage.getItem(STORAGE_KEY);
-        const todos: EquipoGuardado[] = raw ? JSON.parse(raw) : [];
-        const actualizado: EquipoGuardado = { ...payload, idEquipo };
-        guardarLocal(todos.map((e) => (e.idEquipo === idEquipo ? actualizado : e)));
-        return actualizado;
-    }
-}
+export const obtenerEquiposUsuario = (idUser: number) => pedir<EquipoGuardado[]>(`/equipos/usuario/${idUser}`);
 
-export async function eliminarEquipo(idEquipo: number): Promise<void> {
-    try {
-        const res = await fetch(`${API_URL}/${idEquipo}`, { method: 'DELETE' });
-        if (!res.ok) throw new Error('Error al eliminar equipo');
-    } catch {
-        const raw = localStorage.getItem(STORAGE_KEY);
-        const todos: EquipoGuardado[] = raw ? JSON.parse(raw) : [];
-        guardarLocal(todos.filter((e) => e.idEquipo !== idEquipo));
-    }
-}
+export const crearEquipo = (payload: PayloadEquipo) =>
+    pedir<EquipoGuardado>('/equipos', { method: 'POST', body: JSON.stringify(payload) });
+
+export const actualizarEquipo = (idEquipo: number, payload: PayloadEquipo) =>
+    pedir<EquipoGuardado>(`/equipos/${idEquipo}`, { method: 'PUT', body: JSON.stringify(payload) });
+
+export const eliminarEquipo = (idEquipo: number) => pedir<null>(`/equipos/${idEquipo}`, { method: 'DELETE' });
+
+export const aMiembros = (equipo: EquipoGuardado): MiembroEquipo[] =>
+    equipo.pokemones.map((p) => ({ id: p.especie, movs: p.movs, objeto: p.objeto ?? undefined }));

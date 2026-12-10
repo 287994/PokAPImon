@@ -1,9 +1,10 @@
 import React, { useState } from 'react';
+import type { Usuario } from '../services/sesion';
 import './Login.css';
 import { iniciarSesion, registrarUsuario } from '../services/usuariosService';
 
 interface LoginProps {
-    onAuthSuccess: (username: string) => void;
+    onAuthSuccess: (usuario: Usuario) => void;
 }
 
 export const Login: React.FC<LoginProps> = ({ onAuthSuccess }) => {
