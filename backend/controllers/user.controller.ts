@@ -1,4 +1,5 @@
 import type {Request, Response} from 'express'
+import bcrypt from 'bcryptjs';  //libreria para generar y verificar hashes
 import {User} from "../models";
 import { CreateUserDTO } from "../dtos/User/CreateUserDTO";
 import { ResponseUserDTO } from "../dtos/User/ResponseUserDTO";
@@ -42,45 +43,70 @@ export class UserController{
         }
     }
 
-    public async createUser(req:Request,res:Response){
-        let dto: CreateUserDTO;
+    public async login(req:Request,res:Response){
         try {
-            dto = CreateUserDTO.create(req.body);
-        } catch (error) {
-            return res.status(400).json({error: error instanceof Error ? error.message : "datos invalidos"});
-        }
-        try {
-            const { name, contrasenia } = dto as unknown as { name: string; contrasenia: string };
-            const existente = await User.findOne({ where: { name } });
-            if (existente) return res.status(409).json({error: "ese nombre de usuario ya existe"});
+            const { name, contrasenia } = req.body;
+            if (typeof name !== "string" || typeof contrasenia !== "string" || !name.trim() || !contrasenia) {
+                return res.status(400).json({error: "usuario y contraseña son obligatorios"});
+            }
 
-            const user = await User.create({ name, contrasenia: hashPassword(contrasenia) });
-            return res.status(201).json({ message:"usuario creado correctamente", idUser: user.get("idUser"), name: user.get("name") })
+            const user = await User.findOne({ where: {name} });
 
+            const passwordValida = await bcrypt.compare(contrasenia, user.contrasenia);
+          
+            if (!user|| !passwordValida) return res.status(401).json({error: "usuario incorrectos"});
+
+            //Compara la contraseña escrita con el hash guardado ('user.contrasenia').
+            //bcrypt extrae el salt del hash almacenado y encripta la entrada con ese mismo salt
+            //y devuelve true si ambos resultados coinciden
+
+
+            //Si es valido devuelve los datos publicos del usuario
+            return res.status(200).json({ idUser: user.idUser, name: user.name });
         } catch (error) {
             console.error(error);
             return res.status(500).json({error:"internal server error"});
         }
     }
+}
+            return res.status(500).json({message:"internal server error"});
+        }
+    }
 
-    public async login(req:Request,res:Response){
-        try {
-            const { name, contrasenia } = (req.body ?? {}) as Record<string, unknown>;
-            if (typeof name !== "string" || typeof contrasenia !== "string" || !name.trim() || !contrasenia) {
-                return res.status(400).json({error: "usuario y contraseña son obligatorios"});
+    public async createUser(req:Request,res:Response){
+        try{
+            //Valida y limpia los datos usando el DTO
+            //Se usa un try/catch interno para devolver 400 si el cliente mando los datos mal
+            //en lugar de seguir con el catch general que devuelve 500
+            let dto: CreateUserDTO;
+            try{
+                dto = CreateUserDTO.create(req.body);
+            }catch(error){
+                return res.status(400).json({
+                    message: error instanceof Error ? error.message : "datos invalidos",
+                });
             }
 
-            const user = await User.findOne({ where: { name: name.trim() } });
-            const guardada = user?.get("contrasenia") as string | undefined;
-            const verificacion = guardada ? verifyPassword(contrasenia.trim(), guardada) : { ok: false, needsUpgrade: false };
-            if (!user || !verificacion.ok) return res.status(401).json({error: "usuario o contraseña incorrectos"});
+            //Consulta si ya existe un usuario con ese mismo nombre
+            const existente = await User.findOne({ where: { name: dto.name } });
+            if(existente){
+                return res.status(409).json({ message: "el nombre de usuario ya existe" });
+            }
 
-            if (verificacion.needsUpgrade) await user.update({ contrasenia: hashPassword(contrasenia.trim()) });
-            return res.status(200).json({ idUser: user.get("idUser"), name: user.get("name") });
+            //Encripta la contraseña con un salt round de 10
+            //Genera una cadena aleatoria (salt) + 2^10 (1,024) rondas de procesamiento
+            const hashedPassword = await bcrypt.hash(dto.contrasenia, 10);
 
-        } catch (error) {
+            //Guarda el usuario en postgre sustituyendo la clave original por el hash
+            await User.create({
+                name: dto.name,
+                contrasenia: hashedPassword,
+            });
+
+            return res.status(201).json({ message: "usuario creado correctamente" });
+        }catch(error){
             console.error(error);
-            return res.status(500).json({error:"internal server error"});
+            return res.status(500).json({ message: "internal server error" });
         }
     }
 }

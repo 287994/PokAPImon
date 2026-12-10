@@ -42,6 +42,9 @@ const App: React.FC = () => {
   }
 
   const handleElegirMenu = (opcion: OpcionMenu) => {
+    if (opcion === 'crear-sala' || opcion === 'unirse-sala') {
+      return;
+    }
     setModoBatalla(opcion);
     setEquipoAEditar(null);
     if (opcion === 'crear-equipo' || opcion === 'unirse-sala') {

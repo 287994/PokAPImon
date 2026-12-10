@@ -1,8 +1,7 @@
 import React, { useState } from 'react';
 import type { Usuario } from '../services/sesion';
 import './Login.css';
-
-const API_URL = `${(import.meta.env.VITE_API_URL as string | undefined) ?? 'http://localhost:3000'}/usuarios`;
+import { iniciarSesion, registrarUsuario } from '../services/usuariosService';
 
 interface LoginProps {
     onAuthSuccess: (usuario: Usuario) => void;
@@ -30,40 +29,24 @@ export const Login: React.FC<LoginProps> = ({ onAuthSuccess }) => {
             return;
         }
 
-        try {
-            const url = isRegistering? API_URL : `${API_URL}/login`;
-            const res= await fetch(url, {
-                method:"POST",
-                headers:{"Content-Type":"application/json"},
-                body: JSON.stringify({
-                    name: username,
-                    contrasenia: password,})                
-            })
+        const respuesta = isRegistering
+            ? await registrarUsuario(username, password)
+            : await iniciarSesion(username, password);
 
-            const cuerpo = await res.json().catch(() => null) as { error?: string; idUser?: number; name?: string } | null;
-
-            if(!res.ok){
-                setError(`ERROR: ${cuerpo?.error ?? 'algo salió mal en el proceso de sign in'}`)
-                return;
-            }
-
-            if(isRegistering){
-                setIsRegistering(false);
-                setPassword('');
-                setConfirmPassword('');
-                setError('REGISTRO EXITOSO, AHORA INICIA SESION');
-                return;
-            }
-
-            if (typeof cuerpo?.idUser !== 'number') {
-                setError('ERROR: respuesta inválida del servidor');
-                return;
-            }
-            onAuthSuccess({ idUser: cuerpo.idUser, name: cuerpo.name ?? username });
-
-        } catch {
-            setError('ERROR: problemas conectando con el servidor');
+        if (respuesta === null) {
+            setError("ERROR: algo salió mal en el proceso de sign in");
+            return;
         }
+
+        if(isRegistering){
+            setIsRegistering(false);
+            setPassword('');
+            setConfirmPassword('');
+            setError('REGISTRO EXITOSO, AHORA INICIA SESION');
+            return;
+        }
+
+        onAuthSuccess(username);
 
     };
 
