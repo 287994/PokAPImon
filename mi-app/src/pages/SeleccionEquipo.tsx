@@ -9,6 +9,7 @@ import {
 } from '../services/equiposService';
 import './SeleccionEquipo.css';
 
+//Define los datos y callbacks que debe recibir desde main
 interface SeleccionEquipoProps {
     idUser: number;
     nombreUsuario: string;
@@ -20,6 +21,7 @@ interface SeleccionEquipoProps {
     onVolver: () => void;
 }
 
+//Desestructura y asigna valores predeterminados
 export const SeleccionEquipo: React.FC<SeleccionEquipoProps> = ({
     idUser,
     nombreUsuario,
@@ -30,10 +32,12 @@ export const SeleccionEquipo: React.FC<SeleccionEquipoProps> = ({
     onEditarEquipo,
     onVolver,
 }) => {
+    //Almacena la lista de equipos
     const [equipos, setEquipos] = useState<EquipoGuardado[]>([]);
     const [cargando, setCargando] = useState(true);
     const [error, setError] = useState('');
 
+    //Funcion asincrona para consultar los equipos del usuario
     const cargar = async () => {
         setCargando(true);
         setError('');
@@ -45,10 +49,12 @@ export const SeleccionEquipo: React.FC<SeleccionEquipoProps> = ({
         setCargando(false);
     };
 
+    //Seejecuta automaticamente cada vez que cambie idUser
     useEffect(() => {
         void cargar();
     }, [idUser]);
 
+    //Elimina el equipo y lo quita del estado en pantalla
     const handleEliminar = async (idEquipo: number) => {
         try {
             await eliminarEquipo(idEquipo);
@@ -57,6 +63,16 @@ export const SeleccionEquipo: React.FC<SeleccionEquipoProps> = ({
             setError(e instanceof Error ? e.message : 'No se pudo eliminar el equipo');
         }
     };
+
+    //Convierte las 6 columnas de texto plano en un arreglo para poder recorrerlo con map
+    const extraerIds = (eq: EquipoGuardado): number[] => [
+        Number(eq.Pk1),
+        Number(eq.Pk2),
+        Number(eq.Pk3),
+        Number(eq.Pk4),
+        Number(eq.Pk5),
+        Number(eq.Pk6),
+    ];
 
     return (
         <div className="sel-equipo-page">
@@ -75,7 +91,8 @@ export const SeleccionEquipo: React.FC<SeleccionEquipoProps> = ({
                         </button>
                     </div>
                 </header>
-
+                {/*Ternarip para controlar los tres estados de la vista, cargando, si ya cargó o si no hay equipos*/
+                }
                 {cargando ? (
                     <div className="estado-vacio">Cargando equipos...</div>
                 ) : error ? (
@@ -96,6 +113,8 @@ export const SeleccionEquipo: React.FC<SeleccionEquipoProps> = ({
                     </div>
                 ) : (
                     <div className="equipos-grid">
+                        {/*Recorre cada equipo usando un inde */
+                        }
                         {equipos.map((eq, index) => {
                             return (
                                 <article key={eq.idEquipo} className="equipo-card">
@@ -103,7 +122,7 @@ export const SeleccionEquipo: React.FC<SeleccionEquipoProps> = ({
                                         <span className="equipo-titulo">{eq.nombre || `EQUIPO #${index + 1}`}</span>
                                         <small style={{ color: '#94a3b8' }}>ID: {eq.idEquipo}</small>
                                     </div>
-
+                                    {/*Dibuja el preview de los 6 pokemones*/}
                                     <div className="equipo-slots-preview">
                                         {eq.pokemones.map((p, slotIdx) => (
                                             <div
@@ -127,7 +146,8 @@ export const SeleccionEquipo: React.FC<SeleccionEquipoProps> = ({
                                             </div>
                                         ))}
                                     </div>
-
+                                    {/*Botones al inferior de cada equipo*/
+                                    }
                                     <div className="equipo-card-footer">
                                         {permitirCombate && (
                                             <button

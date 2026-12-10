@@ -14,14 +14,18 @@ import { generarEquipoRival } from './services/equipoRival';
 import { type EquipoGuardado, aMiembros } from './services/equiposService';
 import { type Usuario, borrarSesion, guardarSesion, leerSesion } from './services/sesion';
 
+//Se define vista como las posibles pantallas que puede haber
 type Vista = 'menu' | 'nivel' | 'seleccion-equipo' | 'armar-equipo' | 'preparando' | 'batalla';
 
 const App: React.FC = () => {
+  // Revisa si hay un usuario guardado en localStorage al abrir la página
+  //se usa la funcion lambda para tener la sesion iniciada incluso recargando la pagina
+  
   const [user, setUser] = useState<Usuario | null>(() => leerSesion());
   const [vista, setVista] = useState<Vista>('menu');
-  const [modoBatalla, setModoBatalla] = useState<OpcionMenu>('contra-ia');
+  const [modoBatalla, setModoBatalla] = useState<OpcionMenu>('contra-ia'); //Guarda que boton eligio el usuario
   const [nivel, setNivel] = useState(NIVEL_POR_DEFECTO);
-  const [equipoAEditar, setEquipoAEditar] = useState<EquipoGuardado | null>(null);
+  const [equipoAEditar, setEquipoAEditar] = useState<EquipoGuardado | null>(null);   //valida si hay exipos existentes
   const [equipoAliado, setEquipoAliado] = useState<MiembroEquipo[]>([]);
   const [equipoRival, setEquipoRival] = useState<MiembroEquipo[]>([]);
   const [partida, setPartida] = useState(0);
@@ -37,16 +41,19 @@ const App: React.FC = () => {
     setUser(null);
   };
 
+  //Si no hay usuario logueado, muestra el Login y no renderiza las pantallas
   if (!user) {
     return <Login onAuthSuccess={handleLoginSuccess} />;
   }
 
+  //Manejador del menu principal
   const handleElegirMenu = (opcion: OpcionMenu) => {
     if (opcion === 'crear-sala' || opcion === 'unirse-sala') {
       return;
     }
     setModoBatalla(opcion);
     setEquipoAEditar(null);
+    //Si se elige crear equipo lo manda a seleccion equipo, si eligio contra ia, primero manda a armar equipo
     if (opcion === 'crear-equipo' || opcion === 'unirse-sala') {
       setVista('seleccion-equipo');
     } else {
@@ -62,6 +69,7 @@ const App: React.FC = () => {
     setVista('batalla');
   };
 
+  //Renderizado condicional de vista
   if (vista === 'armar-equipo') {
     return (
       <ArmarEquipo
@@ -138,6 +146,7 @@ const App: React.FC = () => {
 
 const contenedor = document.getElementById('root') || document.getElementById('app');
 
+//Conecta react con el index.html
 ReactDOM.createRoot(contenedor!).render(
   <React.StrictMode>
     <App />

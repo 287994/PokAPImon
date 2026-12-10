@@ -4,6 +4,7 @@ import { OBJETOS_EQUIPABLES } from '../batalla/objetosEquipables';
 import type { Tipo } from '../batalla/tipos';
 import { IconoObjeto, IconoPokemon } from '../components/Iconos';
 import { SpritePokemon } from '../components/spritePokemon';
+//Importa los tipos y funciones para crear o editar el equipo
 import {
     type EquipoGuardado,
     type PayloadEquipo,
@@ -21,11 +22,13 @@ interface ArmarEquipoProps {
     onCancelar: () => void;
 }
 
+//Opciones para los botones de filtros
 const TIPOS_DISPONIBLES: ('Todos' | Tipo)[] = [
     'Todos', 'Normal', 'Fuego', 'Agua', 'Planta', 'Eléctrico', 'Hielo', 'Lucha', 'Veneno', 'Tierra',
     'Volador', 'Psíquico', 'Bicho', 'Roca', 'Fantasma', 'Dragón', 'Siniestro', 'Acero', 'Hada',
 ];
 
+//Etiquetas ordenadas de los stats
 const ETIQUETAS_STATS = ['PS', 'ATQ', 'DEF', 'AT.ESP', 'DF.ESP', 'VEL'];
 const TAMANO_PAGINA = 90;
 const MAX_MOVS = 4;
@@ -34,7 +37,7 @@ const listaObjetos = Object.entries(OBJETOS_EQUIPABLES)
     .map(([clave, o]) => ({ clave, nombre: o.n }))
     .sort((a, b) => a.nombre.localeCompare(b.nombre, 'es'));
 
-export const ArmarEquipo: React.FC<ArmarEquipoProps> = ({ idUser, equipoAEditar = null, onGuardado, onCancelar }) => {
+export const ArmarEquipo: React.FC<ArmarEquipoProps> = ({ idUser, equipoAEditar = null, onGuardado, onCancelar }) => {     //Transforma el objeto pokedex en un arreglo iterable
     const listaPokedex = useMemo(
         () => Object.entries(POKEDEX).map(([idStr, especie]) => ({ id: Number(idStr), especie })),
         []
@@ -50,9 +53,13 @@ export const ArmarEquipo: React.FC<ArmarEquipoProps> = ({ idUser, equipoAEditar 
     });
     const [slotActivo, setSlotActivo] = useState(0);
     const [busqueda, setBusqueda] = useState('');
+    //Tipo seleccionado para filtrar
     const [filtroTipo, setFiltroTipo] = useState<'Todos' | Tipo>('Todos');
-    const [limite, setLimite] = useState(TAMANO_PAGINA);
+   
+     //Id del pokemon previsualizado
+      const [limite, setLimite] = useState(TAMANO_PAGINA);
     const [inspeccionadoId, setInspeccionadoId] = useState<number>(equipoAEditar?.pokemones[0]?.especie ?? listaPokedex[0]?.id ?? 1);
+      //Bloquea el boton de gyardar
     const [guardando, setGuardando] = useState(false);
     const [error, setError] = useState('');
 
@@ -73,6 +80,7 @@ export const ArmarEquipo: React.FC<ArmarEquipoProps> = ({ idUser, equipoAEditar 
         });
     }, [slots, especieActiva, aprendibles]);
 
+    //Filtra la pokedex en tiempo real considerando los filtros elegidos
     const pokedexFiltrada = useMemo(() => {
         const q = busqueda.trim().toLowerCase();
         return listaPokedex.filter(({ id, especie }) => {
@@ -101,12 +109,15 @@ export const ArmarEquipo: React.FC<ArmarEquipoProps> = ({ idUser, equipoAEditar 
         });
     };
 
+    //Vacia el slot al presionar la x
     const limpiarSlot = (index: number, e: React.MouseEvent) => {
         e.stopPropagation();
         setSlots((prev) => prev.map((p, i) => (i === index ? null : p)));
         setSlotActivo(index);
     };
 
+    //Verifica que los slots esten ocupados
+    const equipoCompleto = slots.every((s): s is number => s !== null);
     const alternarMovimiento = (clave: string) => {
         if (!pokemonActivo) return;
         modificarSlot(slotActivo, (p) => {
@@ -120,6 +131,7 @@ export const ArmarEquipo: React.FC<ArmarEquipoProps> = ({ idUser, equipoAEditar 
     const sinMovimientos = elegidos.some((p) => p.movs.length === 0);
     const puedeGuardar = elegidos.length > 0 && !sinMovimientos && !guardando;
 
+    //Construye el objeto payloadequipo
     const handleGuardar = async () => {
         if (!puedeGuardar) return;
         setGuardando(true);
@@ -140,6 +152,7 @@ export const ArmarEquipo: React.FC<ArmarEquipoProps> = ({ idUser, equipoAEditar 
         }
     };
 
+    //Obtiene los datos del pokemon inspeccionado
     const especieInspeccionada = especieDe(inspeccionadoId);
     const aprendiblesActivo = especieActiva !== null ? aprendibles[especieActiva] : undefined;
 
@@ -169,7 +182,13 @@ export const ArmarEquipo: React.FC<ArmarEquipoProps> = ({ idUser, equipoAEditar 
                         <button className="btn-retro btn-secundario" onClick={onCancelar}>
                             Cancelar
                         </button>
-                        <button className="btn-retro btn-guardar-equipo" disabled={!puedeGuardar} onClick={() => void handleGuardar()}>
+                        {/*Boton deshabilitado hasta completar los 6 slots */
+                        }
+                        <button
+                            className="btn-retro btn-guardar-equipo"
+                            disabled={!equipoCompleto || guardando}
+                            onClick={() => void handleGuardar()}
+                        >
                             {guardando
                                 ? 'Guardando...'
                                 : elegidos.length === 0
@@ -180,6 +199,8 @@ export const ArmarEquipo: React.FC<ArmarEquipoProps> = ({ idUser, equipoAEditar 
                         </button>
                     </div>
                 </header>
+                {/*Seccion de los 6 slots para los pokemon */
+                }
 
                 {error && <div className="armar-error">{error}</div>}
 
@@ -189,7 +210,9 @@ export const ArmarEquipo: React.FC<ArmarEquipoProps> = ({ idUser, equipoAEditar 
                             <span className="slot-numero">
                                 Pk{idx + 1} {idx === 0 ? '(Líder)' : ''}
                             </span>
-                            {poke ? (
+                            {/*Si el slot tiene algun pokemon muestra la x, el sprite y nombre*/
+                            }
+                            {pokeId !== null ? (
                                 <>
                                     <button type="button" className="slot-quitar" title="Quitar Pokémon" onClick={(e) => limpiarSlot(idx, e)}>
                                         ×
@@ -207,6 +230,9 @@ export const ArmarEquipo: React.FC<ArmarEquipoProps> = ({ idUser, equipoAEditar 
                         </div>
                     ))}
                 </section>
+                
+                {/*Pokedex en la parte de la izquierda y stats del pokemon seleccionado en la derecha */
+                }
 
                 {pokemonActivo && (
                     <section className="config-pokemon">
@@ -340,6 +366,7 @@ export const ArmarEquipo: React.FC<ArmarEquipoProps> = ({ idUser, equipoAEditar 
                             </div>
                         </div>
 
+                        {/*Pokedex filtrada, al pasar el mouse inspecciona para mostrar los datos y click selecciona */}
                         <div className="pokedex-grid">
                             {pokedexFiltrada.slice(0, limite).map(({ id, especie }) => (
                                 <button
@@ -369,6 +396,8 @@ export const ArmarEquipo: React.FC<ArmarEquipoProps> = ({ idUser, equipoAEditar 
                         </div>
                     </section>
 
+                    {/*Panel lateral con los datos del pokemon*/
+                    }
                     <aside className="inspector-panel">
                         <div className="inspector-header">
                             <SpritePokemon id={inspeccionadoId} size={84} />
@@ -385,7 +414,11 @@ export const ArmarEquipo: React.FC<ArmarEquipoProps> = ({ idUser, equipoAEditar 
                             </div>
                         </div>
 
-                        <h3 style={{ fontSize: '0.85rem', color: '#94a3b8' }}>ESTADÍSTICAS BASE</h3>
+                        {/*Dibuja las barras de las 6 stats y toma 130 como referencia */
+                        }
+                        <h3 style={{ fontSize: '0.85rem', color: '#94a3b8' }}>
+                            ESTADÍSTICAS BASE
+                        </h3>
                         <div className="stats-lista">
                             {especieInspeccionada.b.map((valor, i) => (
                                 <div key={ETIQUETAS_STATS[i]} className="stat-fila">
@@ -398,7 +431,36 @@ export const ArmarEquipo: React.FC<ArmarEquipoProps> = ({ idUser, equipoAEditar 
                             ))}
                         </div>
 
-                        <button type="button" className="btn-agregar-slot" onClick={() => asignarPokemonASlot(inspeccionadoId)}>
+                        {/*Busca cada clave de los movimientos */
+                        }
+                        <h3 style={{ fontSize: '0.85rem', color: '#94a3b8' }}>
+                            MOVIMIENTOS
+                        </h3>
+                        <div className="movs-lista">
+                            {especieInspeccionada.m.map((claveMov) => {
+                                const mov = MOVS[claveMov];
+                                if (!mov) return null;
+                                return (
+                                    <div key={claveMov} className="mov-item">
+                                        <div style={{ fontWeight: 'bold', marginBottom: 3 }}>
+                                            {mov.n}
+                                        </div>
+                                        <div style={{ display: 'flex', justifyContent: 'space-between', color: '#94a3b8' }}>
+                                            <span className={`tag-tipo tipo-${mov.t}`}>{mov.t}</span>
+                                            <span>POD: {mov.p ?? '—'}</span>
+                                        </div>
+                                    </div>
+                                );
+                            })}
+                        </div>
+
+                        {/*Boton para agregar el pokemon inspeccionado en el espacio vacio */
+                        }
+                        <button
+                            type="button"
+                            className="btn-agregar-slot"
+                            onClick={() => asignarPokemonASlot(inspeccionadoId)}
+                        >
                             + Colocar en Pk{slotActivo + 1}
                         </button>
                     </aside>
