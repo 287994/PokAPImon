@@ -133,7 +133,8 @@ export function useCombate(entrenadores: Entrenadores, partida: PartidaCombate) 
                 ...eq.e.map(m => cargarSpritePokemon(m.id, 'frente')),
                 esc.cargarRecursos([...eq.p, ...eq.e].flatMap(m => m.mov.map(x => x.fx))),
             ])
-            await jugarCombate(ui, esc, eq, jugadores.current, { p: { ...(par.mochilaAliado ?? MOCHILA_ALIADO) }, e: { ...(par.mochilaRival ?? MOCHILA_RIVAL) } })
+            const mochilaE = par.pvp ? { ...(par.mochilaAliado ?? MOCHILA_ALIADO) } : { ...(par.mochilaRival ?? MOCHILA_RIVAL) }
+            await jugarCombate(ui, esc, eq, jugadores.current, { p: { ...(par.mochilaAliado ?? MOCHILA_ALIADO) }, e: mochilaE }, { pvp: par.pvp, onSalir: par.onSalir })
         } catch (err) {
             if (err instanceof FaltaRecurso || err instanceof ErrorEquipo) setMensaje(err.message)
             else if (!(err instanceof Cancelado)) console.error(err)
@@ -151,4 +152,4 @@ export function useCombate(entrenadores: Entrenadores, partida: PartidaCombate) 
         empezar, elegirOpcion,
         saltarTexto: () => { saltar.current = true },
     }
-}
+}

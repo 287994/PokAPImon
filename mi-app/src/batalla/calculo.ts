@@ -23,9 +23,9 @@ export function calcularStats(id: number, nivel: number) {
 
 export function crearPokemon(id: number, lado: Lado, miembro: Omit<MiembroEquipo, 'id'> = {}, nivel: number = NIVEL_POR_DEFECTO): Pokemon {
     const st = calcularStats(id, nivel), e = especieDe(id)
-    const pedidos = (miembro.movs ?? e.mDisponibles ?? movimientosPorDefecto(e)).slice(0, 4)
-    const objeto = miembro.objeto === undefined ? undefined : claveDeObjeto(miembro.objeto)
-    if (miembro.objeto !== undefined && !objeto) throw new ErrorEquipo(`El objeto "${miembro.objeto}" de ${e.n} no existe en objetosEquipables.ts`)
+    const pedidos = (miembro.movs ?? movimientosPorDefecto(e)).slice(0, 4)
+    const objeto = !miembro.objeto ? undefined : claveDeObjeto(miembro.objeto)
+    if (miembro.objeto && !objeto) throw new ErrorEquipo(`El objeto "${miembro.objeto}" de ${e.n} no existe en objetosEquipables.ts`)
     return {
         id, n: e.n, nivel, t: e.t, st, hp: st.hp, et: { a: 0, d: 0, x: 0, y: 0, s: 0, p: 0, e: 0 }, lado, obj: objeto, turnos: 0,
         mov: pedidos.map(texto => {
@@ -41,7 +41,7 @@ export function crearPokemon(id: number, lado: Lado, miembro: Omit<MiembroEquipo
 
 export const crearEquipo = (miembros: MiembroEquipo[], lado: Lado, nivel: number = NIVEL_POR_DEFECTO) => miembros.slice(0, 6).map(m => crearPokemon(m.id, lado, m, limitarNivel(nivel)))
 
-export interface ContextoDanio { clima?: Clima; reflejo?: boolean; luz?: boolean; velo?: boolean; critEtapa?: number; golpe?: number }
+export interface ContextoDanio { clima?: Clima; reflejo?: boolean; luz?: boolean; velo?: boolean; critEtapa?: number; golpe?: number; rng?: () => number }
 
 const PROB_CRITICO = [1 / 24, 1 / 8, 1 / 2, 1]
 const MAGNITUDES: [number, number][] = [[10, 5], [30, 10], [50, 20], [70, 30], [90, 20], [110, 10], [150, 5]]
@@ -84,9 +84,10 @@ export function poderDe(a: Pokemon, d: Pokemon, m: Movimiento, ctx: ContextoDani
 }
 
 export function danio(a: Pokemon, d: Pokemon, m: Movimiento, ctx: ContextoDanio = {}) {
+    const rng = ctx.rng ?? Math.random // Usa el generador sincronizado en PVP o Math.random contra la IA
     const k = m.c as ClaseAtaque, dk = k === 'a' ? 'd' : 'y'
     const e = m.t === 'Tierra' && d.obj === 'air-balloon' ? 0 : efectividad(m.t, d.t)
-    const crit = e > 0 && Math.random() < PROB_CRITICO[Math.min(3, ctx.critEtapa ?? 0)]
+    const crit = e > 0 && rng() < PROB_CRITICO[Math.min(3, ctx.critEtapa ?? 0)]
     const ea = crit ? Math.max(0, a.et[k]) : a.et[k], ed = crit ? Math.min(0, d.et[dk]) : d.et[dk]
     let D = d.st[dk] * multEtapa(ed) * multEstadObjeto(d, dk)
     if (ctx.clima === 'arena' && k === 'x' && d.t.includes('Roca')) D *= 1.5
@@ -101,6 +102,6 @@ export function danio(a: Pokemon, d: Pokemon, m: Movimiento, ctx: ContextoDanio 
     if (a.estado === 'quemar' && k === 'a' && m.variable !== 'facade') extra *= .5
     if (!crit && ((k === 'a' && ctx.reflejo) || (k === 'x' && ctx.luz) || ctx.velo)) extra *= .5
     if (m.variable === 'knock-off' && d.obj) extra *= 1.5
-    const v = Math.floor(base * (crit ? 1.5 : 1) * (.85 + Math.random() * .15) * (a.t.includes(m.t) ? 1.5 : 1) * e * o.mult * extra)
+    const v = Math.floor(base * (crit ? 1.5 : 1) * (.85 + rng() * .15) * (a.t.includes(m.t) ? 1.5 : 1) * e * o.mult * extra)
     return { v: e ? Math.max(1, v) : 0, crit, e, gastaA: o.gastaA && !!e, gastaD: o.gastaD && !!e }
 }

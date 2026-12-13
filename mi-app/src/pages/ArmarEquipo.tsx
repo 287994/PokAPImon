@@ -1,7 +1,7 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { MOVS, POKEDEX, especieDe } from '../batalla/datos';
 import { OBJETOS_EQUIPABLES } from '../batalla/objetosEquipables';
-import type { Pokemon, Tipo } from '../batalla/tipos';
+import type { Tipo } from '../batalla/tipos';
 import { IconoObjeto, IconoPokemon } from '../components/Iconos';
 import { SpritePokemon } from '../components/spritePokemon';
 //Importa los tipos y funciones para crear o editar el equipo

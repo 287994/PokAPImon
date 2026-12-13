@@ -137,6 +137,7 @@ export interface Pokemon {
 
 export interface MiembroEquipo { id: number; movs?: string[]; objeto?: string }
 export type Mochila = Record<string, number>
+import type { ConexionPVP } from '../services/pvpService'
 
 export interface PartidaCombate {
     equipoAliado: MiembroEquipo[]
@@ -144,6 +145,8 @@ export interface PartidaCombate {
     nivel: number
     mochilaAliado?: Mochila
     mochilaRival?: Mochila
+    pvp?: ConexionPVP // Si viene definido, el motor usa la conexión P2P en lugar de la IA
+    onSalir?: () => void // Callback para cerrar la sala y regresar al menú al terminar el PVP
 }
 
 export type Accion = { k: 'm'; m: MovimientoActivo } | { k: 'o'; obj: string; i?: number } | { k: 'c'; i: number }
