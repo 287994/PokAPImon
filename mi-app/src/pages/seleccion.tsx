@@ -1,4 +1,3 @@
-import React from "react";
 import "./seleccion.css";
 //Exporta variable con los tipos de paginas
 export type OpcionMenu = "crear-sala" | "unirse-sala" | "Batalla" | "ArmarEquipo";
