@@ -12,6 +12,7 @@ import {
     bayaEstadoLista, bayaLista, curaCampana, curaRestos, etapaCritObjeto, extiendeClima, extiendePantalla, garraRapida, hayDado,
     lodoNegro, multDrenaje, multPrecisionObjeto, objetoDe, orbeEstado, probAmedrentarObjeto, probBandaFoco, retrocesoVidaEsfera, tieneObjeto,
 } from './objetos'
+import { type AccionRed, type ConexionPVP, crearRng } from '../services/pvpService'
 
 const POR_PAGINA = 4
 const VOLVER: unique symbol = Symbol('volver')
@@ -32,19 +33,22 @@ const CURA_OBJETO: Record<string, Estado[]> = { envenenado: ['envenenar', 'toxic
 const POLVOS = ['sleep-powder', 'stun-spore', 'poison-powder', 'spore', 'cotton-spore']
 const CLIMA_CURA = ['morning-sun', 'synthesis', 'moonlight']
 const otro = (l: Lado): Lado => (l === 'p' ? 'e' : 'p')
-const azar = (n: number) => Math.floor(Math.random() * n)
 const limitar = (x: number, a: number, b: number) => Math.max(a, Math.min(b, x))
 
 interface Bando { puas: number; rocas: boolean; veneno: number; red: boolean; reflejo: number; luz: number; velo: number; viento: number }
 const bandoNuevo = (): Bando => ({ puas: 0, rocas: false, veneno: 0, red: false, reflejo: 0, luz: 0, velo: 0, viento: 0 })
 
-export async function jugarCombate(ui: Interfaz, esc: Escenario, equipos: Record<Lado, Pokemon[]>, jugadores: Entrenadores, mochilas: Record<Lado, Mochila>) {
+export async function jugarCombate(ui: Interfaz, esc: Escenario, equipos: Record<Lado, Pokemon[]>, jugadores: Entrenadores, mochilas: Record<Lado, Mochila>, opcionesPVP?: { pvp?: ConexionPVP; onSalir?: () => void }) {
     const mochila = mochilas.p
     const act: Record<Lado, Pokemon> = { p: equipos.p[0], e: equipos.e[0] }
     const campo = { clima: undefined as Clima | undefined, climaT: 0, espacio: 0, lados: { p: bandoNuevo(), e: bandoNuevo() } }
     const pend = {} as Record<Lado, Accion>
     let terminado = false
     let ganador: Lado = 'p'
+    const pvp = opcionesPVP?.pvp
+    // Generador aleatorio activo: en modo IA es Math.random; en PVP se reemplaza cada turno con la semilla del Host
+    let rng: () => number = Math.random
+    const azar = (n: number) => Math.floor(rng() * n)
 
     const dec = (t: string, e?: number) => ui.decir(t, e)
     const forcejeo = (): MovimientoActivo => ({ ...MOVS.struggle, cur: 1 })
@@ -175,9 +179,17 @@ export async function jugarCombate(ui: Interfaz, esc: Escenario, equipos: Record
         const cands = equipos[lado].map((_, i) => i).filter(i => equipos[lado][i].hp > 0 && equipos[lado][i] !== act[lado])
         if (!cands.length) return
         let i = cands[azar(cands.length)]
-        if (lado === 'p' && !aleatorio) {
-            ui.fijarMensaje('¿Qué Pokémon enviarás?')
-            i = (await elegirMiembro(m => m.hp > 0 && m !== act.p, false, '¿Qué Pokémon enviarás?')) ?? i
+        if (!aleatorio) {
+            if (lado === 'p') {
+                ui.fijarMensaje('¿Qué Pokémon enviarás?')
+                i = (await elegirMiembro(m => m.hp > 0 && m !== act.p, false, '¿Qué Pokémon enviarás?')) ?? i
+                // En PVP avisamos al rival qué Pokémon elegimos meter al relevo
+                pvp?.enviarCambioForzado(i)
+            } else if (pvp) {
+                // En PVP esperamos a que el rival elija su relevo en su pantalla
+                ui.fijarMensaje(`Esperando a que ${jugadores.e} elija Pokémon...`)
+                i = await pvp.esperarCambioForzado()
+            }
         }
         await cambiarA(lado, i)
     }
@@ -187,19 +199,19 @@ export async function jugarCombate(ui: Interfaz, esc: Escenario, equipos: Record
     }
 
     function acierta(a: Pokemon, d: Pokemon, m: MovimientoActivo) {
-        if (m.ko) return Math.random() < .3
+        if (m.ko) return rng() < .3
         if (!m.pre) return true
         let pr = m.pre
         if (m.id === 'thunder' || m.id === 'hurricane') { if (campo.clima === 'lluvia') return true; if (campo.clima === 'sol') pr = 50 }
         if (m.id === 'blizzard' && (campo.clima === 'granizo' || campo.clima === 'nieve')) return true
         const et = limitar(a.et.p - d.et.e, -6, 6)
-        return Math.random() * 100 < pr * (et >= 0 ? (3 + et) / 3 : 3 / (3 - et)) * multPrecisionObjeto(a, d)
+        return rng() * 100 < pr * (et >= 0 ? (3 + et) / 3 : 3 / (3 - et)) * multPrecisionObjeto(a, d)
     }
 
     function danioFijo(a: Pokemon, d: Pokemon, m: MovimientoActivo) {
         switch (m.fijo) {
             case 'nivel': return a.nivel
-            case 'psywave': return Math.max(1, Math.floor(a.nivel * (.5 + Math.random())))
+            case 'psywave': return Math.max(1, Math.floor(a.nivel * (.5 + rng())))
             case 'mitad': return Math.max(1, Math.floor(d.hp / 2))
             case 'igualar': return d.hp > a.hp ? d.hp - a.hp : 0
             case 'x2a': return a.golpeado?.k === 'a' ? a.golpeado.v * 2 : 0
@@ -219,7 +231,7 @@ export async function jugarCombate(ui: Interfaz, esc: Escenario, equipos: Record
             if (a.dormido <= 0) { curarEstado(a); await dec(`¡${n} se despertó!`) }
         }
         if (a.estado === 'congelar') {
-            if (m.t === 'Fuego' || Math.random() < .2) { curarEstado(a); await dec(`¡${n} se descongeló!`) }
+            if (m.t === 'Fuego' || rng() < .2) { curarEstado(a); await dec(`¡${n} se descongeló!`) }
             else { await dec(`¡${n} está congelado!`); return false }
         }
         if (a.amedrentado) { a.amedrentado = false; await dec(`¡${n} retrocedió y no pudo moverse!`); return false }
@@ -228,7 +240,7 @@ export async function jugarCombate(ui: Interfaz, esc: Escenario, equipos: Record
             if (a.confuso <= 0) await dec(`¡${n} ya no está confuso!`)
             else {
                 await dec(`¡${n} está confuso!`, 400)
-                if (Math.random() < 1 / 3) {
+                if (rng() < 1 / 3) {
                     const base = Math.floor(Math.floor(Math.floor(2 * a.nivel / 5 + 2) * 40 * a.st.a * multEtapa(a.et.a) / (a.st.d * multEtapa(a.et.d))) / 50) + 2
                     await dec('¡Está tan confuso que se hirió a sí mismo!', 300)
                     await Promise.all([esc.parpadeo(a.lado), vidaA(a, a.hp - Math.max(1, Math.floor(base * (.85 + Math.random() * .15))))])
@@ -236,7 +248,7 @@ export async function jugarCombate(ui: Interfaz, esc: Escenario, equipos: Record
                 }
             }
         }
-        if (a.estado === 'paralizar' && Math.random() < .25) { await dec(`¡${n} está paralizado! ¡No puede moverse!`); return false }
+        if (a.estado === 'paralizar' && rng() < .25) { await dec(`¡${n} está paralizado! ¡No puede moverse!`); return false }
         return true
     }
 
@@ -278,7 +290,7 @@ export async function jugarCombate(ui: Interfaz, esc: Escenario, equipos: Record
             }
         }
         if (m.proteccion) {
-            const ok = !a.protecciones || Math.random() < 1 / 3 ** a.protecciones
+            const ok = !a.protecciones || rng() < 1 / 3 ** a.protecciones
             if (!ok) { a.protecciones = 0; await dec('¡Pero falló!'); return }
             a.protecciones = (a.protecciones ?? 0) + 1
             if (m.proteccion === 'proteger') a.protegido = true; else a.aguanta = true
@@ -309,7 +321,7 @@ export async function jugarCombate(ui: Interfaz, esc: Escenario, equipos: Record
     async function golpear(a: Pokemon, d: Pokemon, m: MovimientoActivo) {
         const mv = movimientoEfectivo(m, campo.clima)
         const lado = campo.lados[d.lado]
-        const ctx = { clima: campo.clima, reflejo: lado.reflejo > 0, luz: lado.luz > 0, velo: lado.velo > 0, critEtapa: (m.critico ?? 0) + etapaCritObjeto(a) + (a.enfocado ? 2 : 0) }
+        const ctx = { clima: campo.clima, reflejo: lado.reflejo > 0, luz: lado.luz > 0, velo: lado.velo > 0, critEtapa: (m.critico ?? 0) + etapaCritObjeto(a) + (a.enfocado ? 2 : 0), rng }
         if (m.ko) {
             if (efectividad(mv.t, d.t) === 0) { await dec(`No afecta a ${nombre(d)}…`); return }
             await Promise.all([esc.parpadeo(d.lado), vidaA(d, 0)])
@@ -320,7 +332,7 @@ export async function jugarCombate(ui: Interfaz, esc: Escenario, equipos: Record
         if (m.golpes) {
             const [lo, hi] = m.golpes
             if (lo === hi) golpes = lo
-            else if (lo === 2 && hi === 5) { const r = Math.random(); golpes = hayDado(a) ? 4 + azar(2) : r < .35 ? 2 : r < .7 ? 3 : r < .85 ? 4 : 5 }
+            else if (lo === 2 && hi === 5) { const r = rng(); golpes = hayDado(a) ? 4 + azar(2) : r < .35 ? 2 : r < .7 ? 3 : r < .85 ? 4 : 5 }
             else golpes = lo + azar(hi - lo + 1)
         }
         const avisos: string[] = []
@@ -337,7 +349,7 @@ export async function jugarCombate(ui: Interfaz, esc: Escenario, equipos: Record
                 v = r.v; crit = r.crit; e = r.e; gastaA = r.gastaA; gastaD = r.gastaD
             }
             if (v >= d.hp) {
-                const foco = tieneObjeto(d, 'bandaFoco') && Math.random() < probBandaFoco(d)
+                const foco = tieneObjeto(d, 'bandaFoco') && rng() < probBandaFoco(d)
                 if (d.aguanta) { v = d.hp - 1; avisos.push(`¡${nombre(d)} aguantó el golpe!`) }
                 else if (foco) { v = d.hp - 1; avisos.push(`¡${nombre(d)} aguantó con su ${objetoDe(d)?.n}!`); if (d.obj === 'focus-sash') d.obj = undefined }
             }
@@ -597,7 +609,7 @@ export async function jugarCombate(ui: Interfaz, esc: Escenario, equipos: Record
     async function elegirPaginado<V>(items: ItemMenu<V>[], conVolver: boolean): Promise<V | null> {
         const paginas = Math.max(1, Math.ceil(items.length / POR_PAGINA))
         let pag = 0
-        for (;;) {
+        for (; ;) {
             const opciones: ItemMenu<V | typeof VOLVER | typeof SIGUIENTE>[] = [
                 ...items.slice(pag * POR_PAGINA, (pag + 1) * POR_PAGINA),
                 ...(paginas > 1 ? [{ titulo: 'Más ▸', ventana: 1, v: SIGUIENTE } as ItemMenu<typeof SIGUIENTE>] : []),
@@ -662,7 +674,7 @@ export async function jugarCombate(ui: Interfaz, esc: Escenario, equipos: Record
     }
 
     async function menuJugador(): Promise<Accion> {
-        for (;;) {
+        for (; ;) {
             const P = act.p
             if (P.cargando) return { k: 'm', m: P.cargando }
             if (P.recargando) return { k: 'm', m: P.mov[0] }
@@ -777,30 +789,96 @@ export async function jugarCombate(ui: Interfaz, esc: Escenario, equipos: Record
             detenerMusica()
             return
         }
-        if (act.e.hp <= 0) {
-            const n = equipos.e.find(m => m.hp > 0)!
+        // Elección de reemplazos cuando uno o ambos Pokémon activos se debilitan
+        let indiceRival: number | null = null
+        let indicePropio: number | null = null
+
+        if (pvp) {
+            // Si ambos cayeron el mismo turno (ej. retroceso o tormenta), elegimos en paralelo para evitar bloqueos
+            await Promise.all([
+                (async () => {
+                    if (act.p.hp <= 0) {
+                        ui.fijarMensaje('¿Qué Pokémon enviarás?')
+                        indicePropio = (await elegirMiembro(m => m.hp > 0, false, '¿Qué Pokémon enviarás?')) ?? equipos.p.findIndex(m => m.hp > 0)
+                        pvp.enviarCambioForzado(indicePropio)
+                    }
+                })(),
+                (async () => {
+                    if (act.e.hp <= 0) {
+                        ui.fijarMensaje(`Esperando a que ${jugadores.e} envíe un Pokémon...`)
+                        indiceRival = await pvp.esperarCambioForzado()
+                    }
+                })(),
+            ])
+        } else {
+            if (act.e.hp <= 0) indiceRival = equipos.e.findIndex(m => m.hp > 0)
+            if (act.p.hp <= 0) {
+                ui.fijarMensaje('¿Qué Pokémon enviarás?')
+                indicePropio = (await elegirMiembro(m => m.hp > 0, false, '¿Qué Pokémon enviarás?')) ?? equipos.p.findIndex(m => m.hp > 0)
+            }
+        }
+
+        if (indiceRival !== null && equipos.e[indiceRival]) {
+            const n = equipos.e[indiceRival]
             await enviar(n, `¡${jugadores.e} envió a ${n.n}!`)
             await entrarEnCampo(n)
         }
-        if (act.p.hp <= 0) {
-            ui.fijarMensaje('¿Qué Pokémon enviarás?')
-            const i = (await elegirMiembro(m => m.hp > 0, false, '¿Qué Pokémon enviarás?')) ?? equipos.p.findIndex(m => m.hp > 0)
-            await enviar(equipos.p[i], `¡Adelante, ${equipos.p[i].n}!`)
-            await entrarEnCampo(equipos.p[i])
+        if (indicePropio !== null && equipos.p[indicePropio]) {
+            const n = equipos.p[indicePropio]
+            await enviar(n, `¡Adelante, ${n.n}!`)
+            await entrarEnCampo(n)
         }
     }
 
     async function ronda(accion: Accion) {
         pend.p = accion
-        pend.e = elegirAccionRival()
+
+        if (pvp){
+            // Serializa nuestra acción local a JSON para enviarla por WebRTC
+            const accionLocal: AccionRed =
+                accion.k === 'c'
+                    ? { k: 'c', i: accion.i }
+                    : accion.k === 'o'
+                        ? { k: 'o', obj: accion.obj, i: accion.i }
+                        : { k: 'm', idx: act.p.mov.indexOf(accion.m) }
+
+            const semillaHost = pvp.enviarTurno(accionLocal)
+            ui.fijarMensaje(`Esperando jugada de ${jugadores.e}...`)
+            const red = await pvp.esperarTurnoRival()
+            if (terminado) return
+
+            // Inicializa el generador aleatorio determinista con la semilla del Host para este turno
+            const semillaTurno = pvp.esHost ? (semillaHost ?? 12345) : (red.semilla ?? 12345)
+            rng = crearRng(semillaTurno)
+
+            // Reconstruye la acción recibida del rival sobre su Pokémon activo (act.e)
+            if (red.accion.k === 'c') {
+                pend.e = { k: 'c', i: red.accion.i }
+            } else if (red.accion.k === 'o') {
+                pend.e = { k: 'o', obj: red.accion.obj, i: red.accion.i }
+            } else if (act.e.cargando) {
+                pend.e = { k: 'm', m: act.e.cargando }
+            } else if (red.accion.idx < 0) {
+                pend.e = { k: 'm', m: forcejeo() }
+            } else {
+                pend.e = { k: 'm', m: act.e.mov[red.accion.idx] ?? act.e.mov[0] }
+            }
+        } else {
+            pend.e = elegirAccionRival()
+        }
+
         const prioridad = (a: Accion) => (a.k === 'c' ? 10 : a.k === 'o' ? 9 : (a.m.prio ?? 0))
-        const cola = (['p', 'e'] as Lado[]).map(l => ({ lado: l, a: pend[l], por: act[l], pri: prioridad(pend[l]), vel: velEfectiva(act[l]), rapido: garraRapida(act[l]) ? 1 : 0 }))
-        cola.sort((x, y) => y.pri - x.pri || y.rapido - x.rapido || (campo.espacio > 0 ? x.vel - y.vel : y.vel - x.vel) || Math.random() - .5)
+        // Orden canónico (Host primero) para que ambos navegadores consuman rng() en idéntico orden en empates
+        const ordenLados: Lado[] = pvp && !pvp.esHost ? ['e', 'p'] : ['p', 'e']
+        const cola = ordenLados.map(l => ({ lado: l, a: pend[l], por: act[l], pri: prioridad(pend[l]), vel: velEfectiva(act[l]), rapido: garraRapida(act[l]) ? 1 : 0 }))
+        cola.sort((x, y) => y.pri - x.pri || y.rapido - x.rapido || (campo.espacio > 0 ? x.vel - y.vel : y.vel - x.vel) || rng() - .5)
+
         for (const x of cola) {
-            if (act.p.hp <= 0 || act.e.hp <= 0) break
+            if (act.p.hp <= 0 || act.e.hp <= 0 || terminado) break
             if (x.a.k === 'm' && act[x.lado] !== x.por) continue
             await ejecutar(x.lado, x.a)
         }
+        if (terminado) return
         await finDeTurno()
         await resolverDesmayos()
     }
@@ -812,5 +890,18 @@ export async function jugarCombate(ui: Interfaz, esc: Escenario, equipos: Record
     await dormir(300)
     while (!terminado) await ronda(await menuJugador())
     ui.fijarMensaje(`¡Ganó ${ganador === 'p' ? jugadores.p : jugadores.e}!`)
-    await ui.elegir([{ titulo: 'Revancha', ventana: 2, v: 1 }])
+    if (pvp) {
+        await ui.elegir([{ titulo: 'Salir al menú', ventana: 2, v: 1 }])
+        opcionesPVP.onSalir?.()
+    } else {
+        await ui.elegir([{ titulo: 'Revancha', ventana: 2, v: 1 }])
+    }
+
+    // Si el rival cierra su pestaña o pierde internet durante el combate, avisamos y cerramos la partida
+    pvp?.onDesconexion(() => {
+        if (!terminado) {
+            terminado = true
+            ui.fijarMensaje(`¡${jugadores.e} se desconectó del combate!`)
+        }
+    })
 }

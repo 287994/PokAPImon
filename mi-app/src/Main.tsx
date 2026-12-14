@@ -13,9 +13,11 @@ import { SeleccionEquipo } from './pages/SeleccionEquipo';
 import { generarEquipoRival } from './services/equipoRival';
 import { type EquipoGuardado, aMiembros } from './services/equiposService';
 import { type Usuario, borrarSesion, guardarSesion, leerSesion } from './services/sesion';
+import { SalaPVP } from './pages/SalaPVP';
+import type { ConexionPVP } from './services/pvpService';
 
 //Se define vista como las posibles pantallas que puede haber
-type Vista = 'menu' | 'nivel' | 'SeleccionEquipo' | 'ArmarEquipo' | 'preparando' | 'Batalla';
+type Vista = 'menu' | 'nivel' | 'SeleccionEquipo' | 'ArmarEquipo' | 'SalaPVP' | 'preparando' | 'Batalla';
 
 const App: React.FC = () => {
   // Revisa si hay un usuario guardado en localStorage al abrir la página
@@ -28,8 +30,8 @@ const App: React.FC = () => {
   const [equipoAEditar, setEquipoAEditar] = useState<EquipoGuardado | null>(null);   //valida si hay exipos existentes
   const [equipoAliado, setEquipoAliado] = useState<MiembroEquipo[]>([]);
   const [equipoRival, setEquipoRival] = useState<MiembroEquipo[]>([]);
-  const [equipoElegido, setEquipoElegido] = useState<MiembroEquipo[]>([]);
   const [partida, setPartida] = useState(0);
+  const [sesionPvp, setSesionPvp] = useState<ConexionPVP | null>(null);
 
   const handleLoginSuccess = (usuario: Usuario) => {
     guardarSesion(usuario);
@@ -49,15 +51,17 @@ const App: React.FC = () => {
 
   //Manejador del menu principal
   const handleElegirMenu = (opcion: OpcionMenu) => {
-    if (opcion === 'crear-sala' || opcion === 'unirse-sala') {
-      return;
-    }
     setModoBatalla(opcion);
     setEquipoAEditar(null);
-    //Si se elige crear equipo lo manda a seleccion equipo, si eligio contra ia, primero manda a armar equipo
+    setSesionPvp(null);
+
     if (opcion === 'ArmarEquipo') {
       setVista('ArmarEquipo');
+    } else if (opcion === 'unirse-sala') {
+      // Quien se une entra directo a elegir equipo; el nivel lo define quien creó la sala
+      setVista('SeleccionEquipo');
     } else {
+      // Tanto 'Batalla' (IA) como 'crear-sala' configuran primero el nivel del combate
       setVista('nivel');
     }
   };
@@ -111,8 +115,13 @@ const App: React.FC = () => {
         tituloContexto={esSoloGestion ? 'GESTIONAR MIS EQUIPOS' : `ELIGE UN EQUIPO PARA COMBATIR (NV. ${nivel})`}
         permitirCombate={!esSoloGestion}
         onSeleccionarParaBatalla={(equipo) => {
-          setEquipoElegido(equipo.pokemones.map((p,i)=>({...p, id: i, objeto:p.objeto ?? undefined})));
-          setVista('Batalla');
+          const miembros = aMiembros(equipo); // Convierte EquipoGuardado -> MiembroEquipo[]
+          if (modoBatalla === 'crear-sala' || modoBatalla === 'unirse-sala') {
+            setEquipoAliado(miembros);
+            setVista('SalaPVP'); // Va al lobby para generar o ingresar el código de sala
+          } else {
+            void empezarPartida(equipo); // Flujo normal contra la IA
+          }
         }}
         onCrearNuevo={() => {
           setEquipoAEditar(null);
@@ -127,6 +136,26 @@ const App: React.FC = () => {
     );
   }
 
+  // Renderiza la sala de espera PVP para generar o ingresar el código
+  if (vista === 'SalaPVP') {
+    return (
+      <SalaPVP
+        modo={modoBatalla === 'crear-sala' ? 'crear' : 'unirse'}
+        usuario={user.name}
+        equipo={equipoAliado}
+        nivel={nivel}
+        onConectado={(sesion) => {
+          setSesionPvp(sesion); // Guarda la sesión WebRTC para usarla en Batalla
+          setNivel(sesion.nivel); // Aplica el nivel configurado por el anfitrión
+          setEquipoRival(sesion.rival.equipo); // Carga los Pokémon del rival recibidos por P2P
+          setPartida((n) => n + 1);
+          setVista('Batalla');
+        }}
+        onVolver={() => setVista('SeleccionEquipo')}
+      />
+    );
+  }
+
   if (vista === 'preparando') {
     return <div className="cargando-partida">Preparando al rival...</div>;
   }
@@ -136,11 +165,16 @@ const App: React.FC = () => {
       <Batalla
         key={partida}
         entrenador1={user.name}
-        entrenador2={modoBatalla === 'Batalla' ? 'CPU' : 'Rival'}
+        entrenador2={sesionPvp ? sesionPvp.rival.entrenador : 'CPU'}
         equipoAliado={equipoAliado}
         equipoRival={equipoRival}
         nivel={nivel}
-        onSalir={() => setVista('menu')}
+        pvp={sesionPvp ?? undefined}
+        onSalir={() => {
+          sesionPvp?.cerrar(); // Cierra el túnel WebRTC y libera el código en PeerJS
+          setSesionPvp(null);
+          setVista('menu');
+        }}
       />
     );
   }

@@ -8,6 +8,7 @@ import { IMG, cargarFuente } from '../batalla/recursos'
 import type { Estado, FilaMochila, ItemMenu, MiembroEquipo, TarjetaEquipo, Tipo } from '../batalla/tipos'
 import { useCombate } from '../batalla/useCombate'
 import { fijarSilencio } from '../batalla/sonido'
+import type { ConexionPVP } from '../services/pvpService' // Sesión P2P activa si es modo jugador contra jugador
 
 const FILA_ESTADO: Record<Estado, number> = { quemar: 1, congelar: 3, paralizar: 4, envenenar: 5, dormir: 6, toxico: 7 }
 const GLIFOS = '0123456789/' /* Esto es para renderizar los números señalados y que se puedan renderizar. Y pq tengo los números en sprite también ps.*/
@@ -144,19 +145,20 @@ export interface PropsBatalla {
     equipoAliado: MiembroEquipo[]
     equipoRival: MiembroEquipo[]
     nivel?: number
+    pvp?: ConexionPVP // Conexión directa con el otro jugador
     onSalir?: () => void
 }
 
 /* Ya lo mero chido la batalla, esta maiz renderiza toda la batalla.*/
-export default function Batalla({ entrenador1 = ENTRENADOR_1, entrenador2 = ENTRENADOR_2, equipoAliado, equipoRival, nivel = NIVEL_POR_DEFECTO, onSalir }: PropsBatalla) { /* Recibe los nombres de los entrenadores, si no se pasan se usan los nombres por defecto ENTRENADOR1 y ENTRENADOR2. */
+export default function Batalla({ entrenador1 = ENTRENADOR_1, entrenador2 = ENTRENADOR_2, equipoAliado, equipoRival, nivel = NIVEL_POR_DEFECTO, pvp, onSalir }: PropsBatalla) { /* Recibe los nombres de los entrenadores, si no se pasan se usan los nombres por defecto ENTRENADOR1 y ENTRENADOR2. */
     const jugadores = { p: entrenador1.trim() || ENTRENADOR_1, e: entrenador2.trim() || ENTRENADOR_2 } /* Crea un objeto con los nombres de los jugadores, quitando los espacios al inicio y al final, si quedan vacios se usan los nombres por defecto. */
-    const c = useCombate(jugadores, { equipoAliado, equipoRival, nivel }) /* Le pasas los nombres de los jugadores y te devuelve un paquete (c) con todo lo necesario para la pelea: la vida actual, los mensajes que van saliendo, las opciones del menú y las acciones para atacar o avanzar.*/
+    const c = useCombate(jugadores, { equipoAliado, equipoRival, nivel, pvp, onSalir }) /* Le pasas los nombres de los jugadores y te devuelve un paquete (c) con todo lo necesario para la pelea: la vida actual, los mensajes que van saliendo, las opciones del menú y las acciones para atacar o avanzar.*/
     const r = c.refs /* Trae las referencias (en assets) a los elementos HTML que se van a usar en la batalla, como los sprites de los Pokémon, los HUDs (información fija que ves encima de la pantalla del juego) y el panel de mensajes. */
     const [sobre, setSobre] = useState<ItemMenu<unknown> | null>(null) /* Crea un estado (sobre) que guarda el boton del menu sobre el cual esta el mouse, para mostrar la información del movimiento o ataque que se va a usar. Si no hay ninguno, es null. */
 
     const [silenciado, setSilenciado] = useState(false)
 
-    useEffect(() => { void cargarFuente() }, []) /* Carga la fuente al iniciar la pantalla (los corchetes vacios hacen que solo pase una vez). */
+    useEffect(() => { void cargarFuente() }, [])
 
     const alternarSonido = () => {
     fijarSilencio(!silenciado)
