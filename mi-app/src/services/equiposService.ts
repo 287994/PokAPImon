@@ -42,7 +42,7 @@ export async function obtenerEquiposUsuario(idUser: number): Promise<EquipoGuard
 }
 
 export async function crearEquipo(payload: PayloadEquipo): Promise<EquipoGuardado> {
-        const { data } = await api.post('/',payload)
+        const {data} = await api.post('/',payload);
         return data
 }
 
